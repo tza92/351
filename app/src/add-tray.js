@@ -1,6 +1,7 @@
 (() => {
   const app = document.querySelector('.app');
   const trigger = document.querySelector('.add-button');
+  let returnFocusTarget = trigger;
   const tray = document.querySelector('#add-tray');
   const title = document.querySelector('#add-tray-title');
   const titleLabel = tray.querySelector('#add-tray-title-label');
@@ -20,6 +21,7 @@
   let selectingAdded = false;
   const selectedAdded = new Set();
   let addedModeAnimations = [];
+  const emptyFeedback = new Map();
   const addedAction = added.querySelector('.add-tray-added-cancel');
   const addedConfirm = tray.querySelector('.add-tray-confirm');
   const back = tray.querySelector('.add-tray-back');
@@ -329,6 +331,7 @@
 
   function showMeals(show, moveFocus = true) {
     hideAdded();
+    syncAddedCategories();
     quickAdd = false;
     resetExpansion();
     tray.classList.remove('is-review', 'is-quick-add');
@@ -398,6 +401,53 @@
     addedTrigger.setAttribute('aria-expanded', 'false');
   }
 
+  function resetEmptyFeedback(button) {
+    const feedback = emptyFeedback.get(button);
+    if (feedback) {
+      clearTimeout(feedback.timer);
+      feedback.animation?.cancel();
+      emptyFeedback.delete(button);
+    }
+    button.classList.remove('is-empty-feedback');
+    button.removeAttribute('aria-label');
+    button.querySelector('span').textContent = button === addedTrigger ? 'See Added'
+      : { meal: 'Meal', snack: 'Snack', drink: 'Drink' }[button.dataset.addedKind];
+  }
+
+  function showEmptyFeedback(button) {
+    resetEmptyFeedback(button);
+    const label = button.querySelector('span');
+    const original = label.textContent;
+    const animate = (returning = false) => reducedMotion.matches ? undefined : label.animate([
+      { opacity: .3, ...(returning ? {} : { transform: 'translateY(3px)' }) },
+      { opacity: 1, ...(returning ? {} : { transform: 'translateY(0)' }) },
+    ], { duration: 180, easing: 'ease-out' });
+    button.classList.add('is-empty-feedback');
+    label.textContent = 'None Added!';
+    button.setAttribute('aria-label', `${original}: None Added!`);
+    const feedback = { animation: animate() };
+    feedback.timer = setTimeout(() => {
+      resetEmptyFeedback(button);
+      const animation = animate(true);
+      if (animation) emptyFeedback.set(button, { animation });
+    }, 2000);
+    emptyFeedback.set(button, feedback);
+  }
+
+  function syncAddedCategories(resetFeedback = true) {
+    const date = app.dataset.selectedDate || app.dataset.today;
+    const entries = window.nutritionTrack?.getEntries(date) || [];
+    addedTrigger.classList.toggle('is-empty', !entries.some((entry) => entry.quantity > 0));
+    if (resetFeedback || !addedTrigger.classList.contains('is-empty')) resetEmptyFeedback(addedTrigger);
+    addedTypes.querySelectorAll('[data-added-kind]').forEach((button) => {
+      const kind = button.dataset.addedKind;
+      const hasItems = entries.some((entry) => entry.quantity > 0
+        && (entry.kind || (entry.meal === 'Snack' ? 'snack' : entry.meal === 'Drink' ? 'drink' : 'meal')) === kind);
+      button.classList.toggle('is-empty', !hasItems);
+      if (resetFeedback || hasItems) resetEmptyFeedback(button);
+    });
+  }
+
   function showAdded(kind = null, meal = 'All', moveFocus = true, preserveEmptyHeight = true) {
     const previousHeight = tray.getBoundingClientRect().height;
     showMeals(false, false);
@@ -425,6 +475,7 @@
     addedTypes.querySelectorAll('[data-added-kind]').forEach((button) => {
       button.setAttribute('aria-expanded', String(button.dataset.addedKind === kind));
     });
+    syncAddedCategories();
     addedItems.replaceChildren();
     if (kind) {
       const date = app.dataset.selectedDate || app.dataset.today;
@@ -653,14 +704,17 @@
 
   document.addEventListener('nutrition:mealpicked', (event) => {
     if (!tray.open) quickAdd = true;
-    const selection = event.detail;
+    const selection = { ...event.detail, kind: event.detail.kind || window.nutritionTrack?.getPendingKind?.() || 'meal' };
     reviewContext = { meal: selection.food.meal, date: selection.date };
     const existing = draft.find((entry) => entry.key === selection.key && entry.date === selection.date);
     if (existing) existing.quantity += selection.quantity;
     else draft.push(structuredClone(selection));
     notifyDraft([selection]);
     showReview(false);
-    if (!tray.open) openTray();
+    if (!tray.open) {
+      returnFocusTarget = trigger;
+      openTray();
+    }
   });
   document.addEventListener('nutrition:openmeal', (event) => {
     reviewContext = { meal: event.detail.meal, date: event.detail.date || app.dataset.selectedDate || app.dataset.today };
@@ -690,7 +744,7 @@
     for (const entry of pending) {
       const existing = window.nutritionTrack?.getQuantity(entry.date, entry.key) || 0;
       document.dispatchEvent(new CustomEvent('nutrition:logchange', {
-        detail: { ...entry, quantity: existing + entry.quantity, kind: 'meal' },
+        detail: { ...entry, quantity: existing + entry.quantity, kind: entry.kind || 'meal' },
       }));
     }
     const label = title.textContent.replace(/^Add to /, '');
@@ -790,12 +844,38 @@
     tray.classList.remove('is-closing');
     trigger.setAttribute('aria-expanded', 'false');
     closing = false;
-    if (restoreFocus) trigger.focus({ preventScroll: true });
+    if (restoreFocus) (returnFocusTarget.isConnected ? returnFocusTarget : trigger).focus({ preventScroll: true });
   }
 
-  trigger.addEventListener('click', openTray);
+  trigger.addEventListener('click', () => {
+    returnFocusTarget = trigger;
+    openTray();
+  });
+  document.addEventListener('nutrition:openaddtray', (event) => {
+    returnFocusTarget = event.detail?.trigger || trigger;
+    openTray();
+    if (event.detail?.type === 'meal') showMeals(true);
+  });
+  document.querySelectorAll('[data-home-add]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const kind = button.dataset.homeAdd;
+      if (kind === 'meal') {
+        document.dispatchEvent(new CustomEvent('nutrition:openaddtray', { detail: { type: 'meal', trigger: button } }));
+      } else {
+        document.dispatchEvent(new CustomEvent('nutrition:startadd', { detail: { kind } }));
+      }
+    });
+  });
   mealTrigger.addEventListener('click', () => showMeals(true));
-  addedTrigger.addEventListener('click', () => showAdded());
+  addedTrigger.querySelector('span').setAttribute('aria-live', 'polite');
+  addedTrigger.addEventListener('click', () => {
+    syncAddedCategories(false);
+    if (addedTrigger.classList.contains('is-empty')) {
+      showEmptyFeedback(addedTrigger);
+      return;
+    }
+    showAdded();
+  });
   function closeAddedMenu(restoreFocus = false) {
     addedMenu.hidden = true;
     addedFilter.setAttribute('aria-expanded', 'false');
@@ -841,7 +921,15 @@
     if (!event.target.closest('.add-tray-title-control')) closeAddedMenu();
   }));
   addedTypes.querySelectorAll('[data-added-kind]').forEach((button) => {
-    button.addEventListener('click', () => showAdded(button.dataset.addedKind));
+    button.querySelector('span').setAttribute('aria-live', 'polite');
+    button.addEventListener('click', () => {
+      syncAddedCategories(false);
+      if (button.classList.contains('is-empty')) {
+        showEmptyFeedback(button);
+        return;
+      }
+      showAdded(button.dataset.addedKind);
+    });
   });
   addedAction.addEventListener('click', () => {
     if (addedKind === 'meal') startAddedSelection();
@@ -896,7 +984,10 @@
       || event.clientY < bounds.top || event.clientY > bounds.bottom) closeTray();
   });
 
-  document.addEventListener('nutrition:datechange', updateTitle);
+  document.addEventListener('nutrition:datechange', () => {
+    syncAddedCategories();
+    updateTitle();
+  });
   dateTrigger.addEventListener('click', async () => {
     if (closing) return;
     choosingDate = true;

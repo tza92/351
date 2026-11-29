@@ -67,6 +67,7 @@
   }
 
   window.nutritionTrack = {
+    getPendingKind: () => pendingLogKind,
     getQuantity: (date, key) => dayLog(date).entries.find((entry) => entry.key === key)?.quantity || 0,
     getEntries: (date) => structuredClone(dayLog(date).entries),
   };
@@ -126,6 +127,7 @@
     location.hash = 'menu';
     if (meal) document.querySelector(`#meal-picker-menu [data-meal="${meal}"]`)?.click();
   }
+  document.addEventListener('nutrition:startadd', (event) => startAdd(event.detail.kind));
   const entryKind = (entry) => entry.kind || (entry.meal === 'Snack' ? 'snack' : entry.meal === 'Drink' ? 'drink' : 'meal');
 
   function renderEntries(target, entries, kind) {

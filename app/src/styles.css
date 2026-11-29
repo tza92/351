@@ -1365,6 +1365,10 @@ button:disabled {
   color: var(--ink);
 }
 
+.add-tray-option.is-empty { background: var(--secondary-panel); color: var(--muted); opacity: .55; }
+.add-tray-option.is-empty .icon { color: inherit; }
+.add-tray-option[data-added-kind].is-empty-feedback > span { font-size: 12px; white-space: nowrap; }
+
 .add-tray-scan {
   grid-column: 1 / -1;
   flex-direction: row;

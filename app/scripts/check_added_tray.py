@@ -165,18 +165,21 @@ async def main():
             await expect(page.locator('#add-tray-types')).to_be_visible()
             await tray.locator('[data-add-type="log"]').click()
             await page.evaluate("window.nutritionTrack.getEntries = () => []")
-            for kind in ('snack', 'drink'):
+            for kind in ('meal', 'snack', 'drink'):
                 category_bounds = await tray.bounding_box()
-                await tray.locator(f'[data-added-kind="{kind}"]').click()
-                await expect(tray.locator('.add-tray-empty')).to_have_text(f'No {kind}s added for this date.')
+                category = tray.locator(f'[data-added-kind="{kind}"]')
+                await category.click()
+                await expect(category.locator('span')).to_have_text('None Added!')
+                if kind == 'snack':
+                    await expect(category.locator('span')).to_have_text('Snack', timeout=3000)
+                assert await category.evaluate('el => el.classList.contains("is-empty")')
+                await expect(tray.locator('#add-tray-added-items')).not_to_be_visible()
+                assert await category.evaluate('el => el.scrollWidth <= el.clientWidth')
                 empty_bounds = await tray.bounding_box()
                 assert abs(category_bounds['height'] - empty_bounds['height']) < 1
                 assert abs(category_bounds['y'] - empty_bounds['y']) < 1
                 await expect(tray.locator('.add-tray-added-cancel')).to_be_visible()
                 label_bounds = await tray.locator('#add-tray-title-label').bounding_box()
-                close_bounds = await tray.locator('.add-tray-close').bounding_box()
-                assert label_bounds['x'] + label_bounds['width'] <= close_bounds['x'] - 8
-                await tray.locator('.add-tray-back').click()
             await page.keyboard.press('Escape')
             await expect(tray).not_to_be_visible()
             assert not errors, errors

@@ -89,7 +89,8 @@ async def main():
             # Other tray views never show this confirmation.
             await page.locator('.add-button').click()
             await tray.locator('[data-add-type="log"]').click()
-            await tray.locator('[data-added-kind="meal"]').click()
+            await expect(tray.locator('[data-add-type="log"] span')).to_have_text('None Added!')
+            await expect(tray.locator('#add-tray-types')).to_be_visible()
             await tray.locator('.add-tray-close').click()
             await expect(tray).not_to_be_visible()
             await expect(guard).not_to_be_visible()

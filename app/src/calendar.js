@@ -87,6 +87,14 @@
       const state = isComplete ? 'completed' : isFuture ? 'upcoming' : isToday ? 'today' : 'not completed';
       button.setAttribute('aria-label', `${fullDate.format(date)}, ${state}`);
       button.querySelector('.day-circle').innerHTML = isComplete ? icon('check') : (isToday || isSelected) ? icon('plus') : '';
+      if (button.querySelector('.day-add')) {
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.setAttribute('aria-controls', 'add-tray');
+        button.setAttribute('aria-label', `${fullDate.format(date)}, ${state}, add food`);
+      } else {
+        button.removeAttribute('aria-haspopup');
+        button.removeAttribute('aria-controls');
+      }
     });
   }
 
@@ -290,7 +298,12 @@
     button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
     renderCalendar();
   }));
-  weekDays.forEach((button) => button.addEventListener('click', () => selectDate(fromKey(button.dataset.date))));
+  weekDays.forEach((button) => button.addEventListener('click', (event) => {
+    const addFood = Boolean(button.querySelector('.day-add'))
+      && (Boolean(event.target.closest('.day-circle')) || event.detail === 0);
+    selectDate(fromKey(button.dataset.date), !addFood);
+    if (addFood) document.dispatchEvent(new CustomEvent('nutrition:openaddtray', { detail: { trigger: button } }));
+  }));
 
   function bindHorizontalSwipe(target, onSwipe, canStart = () => true) {
     let gesture = null;
