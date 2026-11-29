@@ -116,7 +116,10 @@ async def main():
             expanded_height = (await tray.bounding_box())['height']
             for _ in range(3):
                 await tray.locator('.add-tray-other .add-tray-remove').first.click()
-            assert abs((await tray.bounding_box())['height'] - expanded_height) < 1, 'Removing saved ingredients must retain the tray height'
+            remaining_height = (await tray.bounding_box())['height']
+            assert remaining_height < expanded_height - 1, 'Removing saved ingredients must shrink the tray'
+            minimum = await tray.evaluate('el => parseFloat(getComputedStyle(el).minHeight)')
+            assert remaining_height >= minimum - 1, 'The tray must retain its normal minimum height'
             assert not errors, errors
             print(f'PASS {width}px: grouped ingredients, focused selection, scroll containment, cancellation, saved groups ({first_name}).')
             await page.close()

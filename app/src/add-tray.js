@@ -64,8 +64,8 @@
   let reviewMinHeight = 0;
 
   function retainReviewHeight() {
-    if (!tray.open || quickAdd) return;
-    reviewMinHeight = Math.max(reviewMinHeight, tray.getBoundingClientRect().height);
+    if (!tray.open || quickAdd || reviewMinHeight > 0) return;
+    reviewMinHeight = tray.getBoundingClientRect().height;
     tray.style.setProperty('--review-min-height', `${reviewMinHeight}px`);
   }
 
@@ -737,7 +737,7 @@
 
   function confirmTrayExit() {
     if (exitDecision) return exitDecision;
-    exitDescription.textContent = `You have ${draft.length} unsaved items. If you exit, they won’t be added to your log.`;
+    exitDescription.textContent = `You have ${draft.length} unsaved ${draft.length === 1 ? 'item' : 'items'}. If you exit, ${draft.length === 1 ? 'it won’t' : 'they won’t'} be added to your log.`;
     exitDecision = new Promise((resolve) => {
       resolveExitDecision = resolve;
     });
@@ -763,7 +763,7 @@
 
   async function closeTray(restoreFocus = true, { preserveDraft = false } = {}) {
     if (!tray.open || closing) return;
-    if (!preserveDraft && !saving && draft.length > 2) {
+    if (!review.hidden && !preserveDraft && !saving && draft.length > 2) {
       if (!await confirmTrayExit()) return;
       if (!tray.open || closing) return;
     }
@@ -845,16 +845,27 @@
   });
   addedAction.addEventListener('click', () => {
     if (addedKind === 'meal') startAddedSelection();
-    else closeTray();
+    else {
+      showMeals(false, false);
+      addedTrigger.focus({ preventScroll: true });
+    }
   });
-  back.addEventListener('click', () => {
+  back.addEventListener('click', async () => {
+    if (!review.hidden && draft.length > 0) {
+      if (draft.length > 2 && !await confirmTrayExit()) return;
+      clearDraft();
+      reviewContext = undefined;
+    }
     if (!added.hidden) {
       if (addedKind) showAdded();
       else { showMeals(false, false); addedTrigger.focus({ preventScroll: true }); }
     } else showMeals(!review.hidden);
   });
   meals.querySelectorAll('[data-add-meal]').forEach((button) => {
-    if (button.dataset.addMeal === 'Other') return;
+    if (button.dataset.addMeal === 'cancel') {
+      button.addEventListener('click', () => showMeals(false));
+      return;
+    }
     button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute('aria-controls', 'add-meal-dialog');
     button.addEventListener('click', () => {

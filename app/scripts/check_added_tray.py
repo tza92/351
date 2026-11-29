@@ -71,10 +71,20 @@ async def main():
                 else:
                     await tray.locator('.add-tray-back').click()
             await tray.locator('.add-tray-added-cancel').click()
-            await expect(tray).not_to_be_visible()
+            await expect(tray).to_be_visible()
+            await expect(tray.locator('#add-tray-types')).to_be_visible()
             assert await page.evaluate("localStorage.getItem('nutrition-track-v1')") == saved
-            await page.locator('.add-button').click()
             await expect(page.locator('#add-tray-types')).to_be_visible()
+            await tray.locator('[data-add-type="meal"]').click()
+            await tray.locator('[data-add-meal="cancel"]').click()
+            await expect(tray.locator('#add-tray-types')).to_be_visible()
+            await expect(tray).to_be_visible()
+            for kind in ('snack', 'drink'):
+                await tray.locator('[data-add-type="log"]').click()
+                await tray.locator(f'[data-added-kind="{kind}"]').click()
+                await tray.locator('.add-tray-added-cancel').click()
+                await expect(tray.locator('#add-tray-types')).to_be_visible()
+                await expect(tray).to_be_visible()
             await tray.locator('[data-add-type="log"]').click()
             await tray.locator('[data-added-kind="meal"]').click()
             await expect(tray.locator('#add-tray-title')).to_have_text('Added Meals')

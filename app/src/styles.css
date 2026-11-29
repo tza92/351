@@ -1254,7 +1254,7 @@ button:disabled {
   align-content: stretch;
 }
 
-#add-tray-meals [data-add-meal="Other"] {
+#add-tray-meals [data-add-meal="cancel"] {
   align-self: end;
 }
 
