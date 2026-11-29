@@ -444,7 +444,7 @@
   }
   content.querySelectorAll('[data-period]').forEach((button) => button.addEventListener('click', () => selectPeriod(button.dataset.period)));
 
-  // Match the calendar's direction lock so a small wobble cannot steal a swipe.
+  // Keep vertical touch scrolling native; emulate vertical drags only for a mouse.
   let periodSwipe;
   let suppressPeriodClick = false;
   content.addEventListener('pointerdown', (event) => {
@@ -453,6 +453,7 @@
     if (event.button !== 0 || event.target.closest('input, textarea, select, [contenteditable="true"], .calendar-dropdown')) return;
     periodSwipe = {
       id: event.pointerId, x: event.clientX, y: event.clientY,
+      mouse: event.pointerType === 'mouse',
       scrollTop: content.scrollTop, axis: null,
       summary: Boolean(event.target.closest('.track-macro-card')),
     };
@@ -465,10 +466,12 @@
       const horizontal = Math.abs(dx);
       const vertical = Math.abs(dy);
       if (horizontal >= 12 && horizontal > vertical) periodSwipe.axis = 'horizontal';
-      else if (vertical >= 20 && vertical > horizontal * 1.5) periodSwipe.axis = 'vertical';
+      else if (vertical >= 6 && vertical >= horizontal) periodSwipe.axis = 'vertical';
       else return;
+      if (periodSwipe.axis === 'vertical' && !periodSwipe.mouse) return;
       content.setPointerCapture(event.pointerId);
     }
+    if (periodSwipe.axis === 'vertical' && !periodSwipe.mouse) return;
     if (event.cancelable) event.preventDefault();
     if (periodSwipe.axis === 'vertical') content.scrollTop = periodSwipe.scrollTop - dy;
   });
