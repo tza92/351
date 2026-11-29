@@ -1103,9 +1103,51 @@
     }
   });
 
+  let foodHold;
+  let heldFoodButton;
+
+  function cancelFoodHold() {
+    clearTimeout(foodHold?.timer);
+    foodHold = undefined;
+  }
+
+  list.addEventListener('pointerdown', (event) => {
+    cancelFoodHold();
+    heldFoodButton = undefined;
+    const button = event.target.closest('.food-add');
+    if (!button || button.disabled || event.button !== 0 || !event.isPrimary
+      || !mealSheet.open || closingMealSheet || selectingFoods) return;
+    const food = foods[Number(button.closest('.menu-food').dataset.foodId)];
+    if (food.added > 0 || !isFocusedIngredient(food)) return;
+    foodHold = {
+      id: event.pointerId, x: event.clientX, y: event.clientY,
+      timer: setTimeout(() => {
+        cancelFoodHold();
+        if (!mealSheet.open || closingMealSheet || selectingFoods || !button.isConnected) return;
+        setSelectionMode(true, false);
+        button.click();
+        heldFoodButton = button;
+      }, 500),
+    };
+  });
+  window.addEventListener('pointermove', (event) => {
+    if (foodHold?.id !== event.pointerId) return;
+    if (Math.hypot(event.clientX - foodHold.x, event.clientY - foodHold.y) > 10) cancelFoodHold();
+  }, { passive: true });
+  ['pointerup', 'pointercancel'].forEach((type) => window.addEventListener(type, (event) => {
+    if (foodHold?.id === event.pointerId) cancelFoodHold();
+  }));
+  window.addEventListener('blur', cancelFoodHold);
+  mealSheet.addEventListener('close', cancelFoodHold);
+  menuContent.addEventListener('scroll', cancelFoodHold, { passive: true });
   list.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-action]');
     if (!button) return;
+    if (button === heldFoodButton && event.detail > 0) {
+      heldFoodButton = undefined;
+      event.preventDefault();
+      return;
+    }
     const action = button.dataset.action;
     if (action === 'toggle-station') {
       const expanded = button.getAttribute('aria-expanded') !== 'true';
