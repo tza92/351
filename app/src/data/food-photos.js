@@ -2,6 +2,76 @@
 // Photos illustrate the named food; they are not photographs of the dining hall's actual servings.
 // Credits, licenses, and source URLs: app/assets/foods/sources.json.
 window.nutritionFoodPhotos = {
+  "Water": {
+    "image": "drink-station-natural-water.jpg",
+    "imageScale": 1.5,
+    "imagePosition": "50% 50%"
+  },
+  "Diet Pepsi": {
+    "image": "drink-station-natural-diet-pepsi.jpg",
+    "imageScale": 1.45,
+    "imagePosition": "50% 50%"
+  },
+  "7UP": {
+    "image": "drink-station-natural-7up.jpg",
+    "imageScale": 1.4,
+    "imagePosition": "50% 50%"
+  },
+  "Schweppes": {
+    "image": "drink-station-natural-schweppes.jpg",
+    "imageScale": 1,
+    "imagePosition": "50% 50%"
+  },
+  "Dr Pepper": {
+    "image": "drink-station-natural-dr-pepper-glass.jpg",
+    "imageScale": 1,
+    "imagePosition": "50% 50%"
+  },
+  "Brisk": {
+    "image": "drink-station-natural-brisk.jpg",
+    "imageScale": 1.5,
+    "imagePosition": "50% 50%"
+  },
+  "Cranberry": {
+    "image": "drink-station-natural-cranberry.jpg",
+    "imageScale": 1,
+    "imagePosition": "50% 50%"
+  },
+  "Coffee (Ethical Bean)": {
+    "image": "drink-station-natural-coffee.jpg",
+    "imageScale": 1,
+    "imagePosition": "50% 50%"
+  },
+  "Tea (Four O Clock)": {
+    "image": "drink-station-natural-tea.jpg",
+    "imageScale": 1.4,
+    "imagePosition": "50% 50%"
+  },
+  "Milk": {
+    "image": "drink-station-natural-milk.jpg",
+    "imageScale": 1.5,
+    "imagePosition": "50% 50%"
+  },
+  "Chocolate Milk": {
+    "image": "drink-station-natural-chocolate-milk.jpg",
+    "imageScale": 1,
+    "imagePosition": "50% 50%"
+  },
+  "Hot Chocolate": {
+    "image": "drink-station-natural-hot-chocolate.jpg",
+    "imageScale": 1,
+    "imagePosition": "50% 50%"
+  },
+  "Cream": {
+    "image": "drink-station-natural-cream-ceramic.jpg",
+    "imageScale": 1,
+    "imagePosition": "50% 50%"
+  },
+  "Sugar": {
+    "image": "drink-station-natural-sugar.jpg",
+    "imageScale": 1.6,
+    "imagePosition": "50% 50%"
+  },
   "Waffles": {
     "image": "waffle.jpg",
     "imageScale": 2.25,

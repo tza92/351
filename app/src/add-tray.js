@@ -29,12 +29,15 @@
   const closeButton = tray.querySelector('.add-tray-close');
   const saveButton = tray.querySelector('.add-tray-save');
   const review = tray.querySelector('#add-tray-review');
+  const reviewContent = review.querySelector('.add-tray-review-content');
   const items = review.querySelector('.add-tray-items');
   const other = review.querySelector('.add-tray-other');
   const otherItems = other.querySelector('.add-tray-other-items');
   const moreButton = review.querySelector('.add-tray-more');
   const actions = review.querySelector('.add-tray-actions');
   const savedNotice = document.querySelector('.add-save-notice');
+  const savedView = savedNotice.querySelector('.add-save-view');
+  let savedDestination;
   const exitDialog = document.querySelector('#add-tray-exit-dialog');
   const exitDescription = exitDialog.querySelector('#add-tray-exit-description');
   let exitDecision;
@@ -46,6 +49,24 @@
     remove: removeDraft,
   };
   let noticeTimeout;
+  function scheduleNoticeDismissal() {
+    clearTimeout(noticeTimeout);
+    noticeTimeout = setTimeout(() => {
+      if (savedNotice.matches(':hover, :focus-within')) return;
+      savedNotice.classList.remove('is-visible');
+    }, 5000);
+  }
+  savedNotice.addEventListener('pointerenter', () => clearTimeout(noticeTimeout));
+  savedNotice.addEventListener('focusin', () => clearTimeout(noticeTimeout));
+  savedNotice.addEventListener('pointerleave', scheduleNoticeDismissal);
+  savedNotice.addEventListener('focusout', scheduleNoticeDismissal);
+  savedView.addEventListener('click', (event) => {
+    event.preventDefault();
+    if (!savedDestination) return;
+    document.dispatchEvent(new CustomEvent('nutrition:viewtracked', { detail: savedDestination }));
+    savedNotice.classList.remove('is-visible');
+    clearTimeout(noticeTimeout);
+  });
   let saving = false;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let closing = false;
@@ -61,6 +82,7 @@
   let scrollMomentum;
   let mouseDrag;
   let quickAddContentHeight = Infinity;
+  let reviewCollapsedHeight = 0;
   let openingFrame;
   let openingAnimation;
   let reviewMinHeight = 0;
@@ -105,16 +127,21 @@
     tray.classList.remove('is-expanded');
     tray.style.removeProperty('--quick-add-height');
     otherItems.scrollTop = 0;
+    reviewContent.scrollTop = 0;
+    reviewCollapsedHeight = 0;
   }
 
   function trayHeights() {
     const viewport = window.visualViewport?.height || window.innerHeight;
-    return { min: Math.min(quickAddContentHeight, viewport * .56, 520), max: Math.min(quickAddContentHeight, viewport * .86, 800) };
+    const min = Math.min(quickAddContentHeight, reviewCollapsedHeight, viewport - 24);
+    return { min, max: Math.max(min, Math.min(quickAddContentHeight, viewport * .86, 800)) };
   }
 
   function syncQuickAddHeight() {
-    if (!quickAdd || !tray.open) return;
-    if (tray.querySelector('.add-tray-ingredient-group')) { resetExpansion(); return; }
+    if (!tray.open || review.hidden) return;
+    const previousHeight = tray.getBoundingClientRect().height;
+    const expanded = tray.classList.contains('is-expanded');
+    tray.classList.remove('is-expanded');
     const outerHeight = (element) => {
       const style = getComputedStyle(element);
       return element.offsetHeight + (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0);
@@ -127,13 +154,25 @@
     };
     const style = getComputedStyle(tray);
     const viewport = window.visualViewport?.height || window.innerHeight;
-    quickAddContentHeight = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0)
+    const chromeHeight = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0)
       + outerHeight(tray.querySelector('.add-tray-heading'))
-      + outerHeight(actions)
-      + Math.min(rowsHeight(items), viewport * .28) + (parseFloat(getComputedStyle(items).marginBottom) || 0)
-      + (other.hidden ? 0 : outerHeight(other.querySelector('h3')) + rowsHeight(otherItems));
+      + actions.offsetHeight;
+    const pendingHeight = rowsHeight(items) + (parseFloat(getComputedStyle(items).marginBottom) || 0);
+    const savedHeadingHeight = other.hidden ? 0 : outerHeight(other.querySelector('h3'))
+      + (parseFloat(getComputedStyle(other).marginTop) || 0);
+    const savedRows = [...otherItems.querySelectorAll('.add-tray-item')];
+    const savedHeight = other.hidden ? 0 : rowsHeight(otherItems);
+    const firstSaved = savedRows[0]?.getBoundingClientRect();
+    const savedPreview = firstSaved
+      ? firstSaved.top - otherItems.getBoundingClientRect().top + firstSaved.height / 2
+      : savedHeight;
+    const minimum = quickAdd ? 0 : reviewMinHeight;
+    quickAddContentHeight = Math.max(minimum, chromeHeight + pendingHeight + savedHeadingHeight + savedHeight);
+    const previewHeight = Math.max(minimum, chromeHeight + pendingHeight + savedHeadingHeight + savedPreview);
+    const fewPendingItems = items.querySelectorAll('.add-tray-item').length <= 2 || Boolean(items.querySelector('.add-tray-ingredient-group'));
+    reviewCollapsedHeight = Math.min(previewHeight, viewport * (fewPendingItems ? .86 : .56), fewPendingItems ? 800 : 520);
     const { min, max } = trayHeights();
-    const height = tray.classList.contains('is-expanded') ? Math.min(max, tray.offsetHeight) : min;
+    const height = expanded ? Math.min(max, previousHeight) : min;
     tray.style.setProperty('--quick-add-height', `${Math.max(min, height)}px`);
     tray.classList.toggle('is-expanded', height > min + 1);
   }
@@ -156,30 +195,23 @@
       resizeTray(distance);
       return true;
     }
-    if (distance < 0 && height > min + .5 && otherItems.scrollTop <= -distance) {
-      const remaining = distance + otherItems.scrollTop;
-      otherItems.scrollTop = 0;
+    if (distance < 0 && height > min + .5 && reviewContent.scrollTop <= -distance) {
+      const remaining = distance + reviewContent.scrollTop;
+      reviewContent.scrollTop = 0;
       resizeTray(remaining);
       return true;
     }
     return false;
   }
 
-  function draftCanScroll(target, distance) {
-    return other.hidden && items.contains(target) && (distance > 0
-      ? items.scrollTop + items.clientHeight < items.scrollHeight - 1
-      : items.scrollTop > 0);
-  }
-
   tray.addEventListener('wheel', (event) => {
-    if (!quickAdd || !tray.open || tray.querySelector('.add-tray-ingredient-group')) return;
-    const distance = event.deltaY * (event.deltaMode === 1 ? 20 : event.deltaMode === 2 ? otherItems.clientHeight : 1);
-    if (draftCanScroll(event.target, distance)) return;
+    if (!tray.open || review.hidden) return;
+    const distance = event.deltaY * (event.deltaMode === 1 ? 20 : event.deltaMode === 2 ? reviewContent.clientHeight : 1);
     event.preventDefault();
     cancelAnimationFrame(scrollMomentum);
     resizingWheel = resizeForScroll(distance, resizingWheel);
     if (!resizingWheel) {
-      otherItems.scrollTop += distance;
+      reviewContent.scrollTop += distance;
       return;
     }
     clearTimeout(wheelPause);
@@ -187,9 +219,9 @@
   }, { passive: false });
 
   tray.addEventListener('pointerdown', (event) => {
-    if (!quickAdd || !tray.open || tray.querySelector('.add-tray-ingredient-group') || event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest('button')) return;
+    if (!tray.open || review.hidden || event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest('button')) return;
     // Keep the scrollbar thumb available for normal dragging.
-    if (otherItems.contains(event.target) && event.clientX >= otherItems.getBoundingClientRect().left + otherItems.clientWidth) return;
+    if (reviewContent.contains(event.target) && event.clientX >= reviewContent.getBoundingClientRect().left + reviewContent.clientWidth) return;
     cancelAnimationFrame(scrollMomentum);
     mouseDrag = { id: event.pointerId, startY: event.clientY, lastY: event.clientY, target: event.target, dragging: false, resizing: false };
   });
@@ -203,12 +235,8 @@
     event.preventDefault();
     const distance = mouseDrag.lastY - event.clientY;
     mouseDrag.lastY = event.clientY;
-    if (draftCanScroll(mouseDrag.target, distance)) {
-      items.scrollTop += distance;
-      return;
-    }
     mouseDrag.resizing = resizeForScroll(distance, mouseDrag.resizing);
-    if (!mouseDrag.resizing) otherItems.scrollTop += distance;
+    if (!mouseDrag.resizing) reviewContent.scrollTop += distance;
   });
   function endMouseDrag(event) {
     if (!mouseDrag || mouseDrag.id !== event.pointerId) return;
@@ -227,21 +255,15 @@
     resizingTouch = false;
   }, { passive: true });
   tray.addEventListener('touchmove', (event) => {
-    if (!quickAdd || !tray.open || tray.querySelector('.add-tray-ingredient-group') || touchStartY === undefined || event.touches.length !== 1) return;
+    if (!tray.open || review.hidden || touchStartY === undefined || event.touches.length !== 1) return;
     const distance = touchStartY - event.touches[0].clientY;
     touchStartY = event.touches[0].clientY;
     const elapsed = Math.max(1, event.timeStamp - touchTime);
     touchTime = event.timeStamp;
-    if (draftCanScroll(event.target, distance)) {
-      event.preventDefault();
-      items.scrollTop += distance;
-      touchVelocity = 0;
-      return;
-    }
     resizingTouch = resizeForScroll(distance, resizingTouch);
     event.preventDefault();
     if (!resizingTouch) {
-      otherItems.scrollTop += distance;
+      reviewContent.scrollTop += distance;
       touchVelocity = distance / elapsed;
     } else touchVelocity = 0;
   }, { passive: false });
@@ -252,28 +274,28 @@
   tray.addEventListener('touchend', (event) => {
     const velocity = event.timeStamp - touchTime < 100 ? touchVelocity : 0;
     endTouch();
-    if (!quickAdd || Math.abs(velocity) < .05 || reducedMotion.matches) return;
+    if (!tray.open || review.hidden || Math.abs(velocity) < .05 || reducedMotion.matches) return;
     let speed = velocity;
     let previous = performance.now();
     function coast(now) {
-      if (!tray.open || !quickAdd) return;
+      if (!tray.open || review.hidden) return;
       const elapsed = Math.min(32, now - previous);
       previous = now;
-      const top = otherItems.scrollTop;
-      otherItems.scrollTop += speed * elapsed;
+      const top = reviewContent.scrollTop;
+      reviewContent.scrollTop += speed * elapsed;
       speed *= Math.exp(-elapsed / 180);
-      if (Math.abs(speed) > .05 && Math.abs(otherItems.scrollTop - top) > .5) scrollMomentum = requestAnimationFrame(coast);
+      if (Math.abs(speed) > .05 && Math.abs(reviewContent.scrollTop - top) > .5) scrollMomentum = requestAnimationFrame(coast);
     }
     scrollMomentum = requestAnimationFrame(coast);
   });
   tray.addEventListener('touchcancel', () => { endTouch(); touchVelocity = 0; });
-  otherItems.addEventListener('keydown', (event) => {
-    if (!quickAdd || !tray.open || tray.querySelector('.add-tray-ingredient-group')) return;
+  reviewContent.addEventListener('keydown', (event) => {
+    if (!tray.open || review.hidden || event.target.closest('button, input, textarea, select')) return;
     const { min, max } = trayHeights();
     if (['ArrowDown', 'PageDown', 'End', ' '].includes(event.key) && !event.shiftKey && resizeForScroll(max, false)) {
       event.preventDefault();
     }
-    if ((['ArrowUp', 'PageUp', 'Home'].includes(event.key) || (event.key === ' ' && event.shiftKey)) && otherItems.scrollTop <= 1 && resizeTray(-max + min)) {
+    if ((['ArrowUp', 'PageUp', 'Home'].includes(event.key) || (event.key === ' ' && event.shiftKey)) && reviewContent.scrollTop <= 1 && resizeTray(-max + min)) {
       event.preventDefault();
     }
   });
@@ -281,7 +303,8 @@
   function reviewEntries() {
     const context = reviewContext;
     return draft.filter((entry) => !context || (entry.date === context.date
-      && (context.meal === 'All' || entry.food.meal === context.meal)));
+      && (context.meal === 'All' || entry.food.meal === context.meal)
+      && (!context.kind || entry.kind === context.kind)));
   }
 
   function updateTitle() {
@@ -300,7 +323,7 @@
       const pending = reviewEntries();
       const mealNames = [...new Set(pending.map((entry) => entry.food.meal))];
       const meal = reviewContext?.meal || (mealNames.length === 1 ? mealNames[0] : 'Meals');
-      const label = meal === 'All' ? 'Meals' : meal;
+      const label = reviewContext?.kind === 'drink' ? 'Drinks' : meal === 'All' ? 'Meals' : meal;
       if (quickAdd) {
         const dates = [...new Set(pending.map((entry) => entry.date))];
         if (dates.length === 1) {
@@ -612,7 +635,7 @@
       add.addEventListener('click', () => {
         if (saving || closing) return;
         document.dispatchEvent(new CustomEvent('nutrition:openmeal', {
-          detail: { meal: food.meal, ingredientGroup: group, date, trigger: add },
+          detail: { meal: food.meal, kind: group.kind, ingredientGroup: group, date, trigger: add },
         }));
       });
       card.append(heading, rows, add);
@@ -676,7 +699,8 @@
       }
       mealsByDate.forEach((mealNames, date) => {
         const saved = window.nutritionTrack?.getEntries(date) || [];
-        saved.filter((entry) => mealNames.has(entry.meal)).forEach((entry) => {
+        saved.filter((entry) => mealNames.has(entry.meal)
+          && (!reviewContext?.kind || entry.kind === reviewContext.kind)).forEach((entry) => {
           const row = createReviewRow(entry, entry.quantity, multipleMeals, () => {
             if (saving || closing) return;
             document.dispatchEvent(new CustomEvent('nutrition:logchange', {
@@ -705,7 +729,8 @@
   document.addEventListener('nutrition:mealpicked', (event) => {
     if (!tray.open) quickAdd = true;
     const selection = { ...event.detail, kind: event.detail.kind || window.nutritionTrack?.getPendingKind?.() || 'meal' };
-    reviewContext = { meal: selection.food.meal, date: selection.date };
+    reviewContext = { meal: selection.kind === 'drink' ? 'All' : selection.food.meal,
+      date: selection.date, ...(selection.kind === 'drink' ? { kind: 'drink' } : {}) };
     const existing = draft.find((entry) => entry.key === selection.key && entry.date === selection.date);
     if (existing) existing.quantity += selection.quantity;
     else draft.push(structuredClone(selection));
@@ -717,10 +742,11 @@
     }
   });
   document.addEventListener('nutrition:openmeal', (event) => {
-    reviewContext = { meal: event.detail.meal, date: event.detail.date || app.dataset.selectedDate || app.dataset.today };
+    reviewContext = { meal: event.detail.kind === 'drink' ? 'All' : event.detail.meal,
+      date: event.detail.date || app.dataset.selectedDate || app.dataset.today, kind: event.detail.kind };
   });
   document.addEventListener('nutrition:mealpickerclose', (event) => {
-    if (event.detail?.meal) reviewContext = { meal: event.detail.meal, date: event.detail.date };
+    if (event.detail?.meal) reviewContext = { meal: event.detail.meal, date: event.detail.date, kind: event.detail.kind };
     if ((draft.length || reviewContext) && tray.open) showReview();
   });
   moreButton.addEventListener('click', () => {
@@ -728,7 +754,7 @@
     const meal = reviewContext?.meal || last?.food.meal;
     if (!meal || saving) return;
     document.dispatchEvent(new CustomEvent('nutrition:openmeal', {
-      detail: { meal, trigger: moreButton },
+      detail: { meal, kind: reviewContext?.kind, trigger: moreButton },
     }));
   });
   saveButton.addEventListener('click', async () => {
@@ -747,16 +773,19 @@
         detail: { ...entry, quantity: existing + entry.quantity, kind: entry.kind || 'meal' },
       }));
     }
-    const label = title.textContent.replace(/^Add to /, '');
+    savedDestination = {
+      date: pending[0].date,
+      groups: pending.filter((entry) => entry.date === pending[0].date).map((entry) => ({
+        kind: entry.kind || 'meal', meal: entry.food.meal,
+      })),
+    };
     pending.forEach((entry) => draft.splice(draft.indexOf(entry), 1));
     notifyDraft(pending);
     await closeTray(true, { preserveDraft: draft.length > 0 });
     reviewContext = draft[0] ? { meal: draft[0].food.meal, date: draft[0].date } : undefined;
     showMeals(false, false);
-    savedNotice.textContent = `${label} saved to Track`;
     savedNotice.classList.add('is-visible');
-    clearTimeout(noticeTimeout);
-    noticeTimeout = setTimeout(() => savedNotice.classList.remove('is-visible'), 3000);
+    scheduleNoticeDismissal();
     saving = false;
     saveButton.disabled = false;
   });
@@ -854,7 +883,11 @@
   document.addEventListener('nutrition:openaddtray', (event) => {
     returnFocusTarget = event.detail?.trigger || trigger;
     openTray();
-    if (event.detail?.type === 'meal') showMeals(true);
+    if (event.detail?.meal) {
+      document.dispatchEvent(new CustomEvent('nutrition:openmeal', {
+        detail: { meal: event.detail.meal, kind: event.detail.kind, trigger: event.detail.trigger || trigger },
+      }));
+    } else if (event.detail?.type === 'meal') showMeals(true);
   });
   document.querySelectorAll('[data-home-add]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -862,11 +895,16 @@
       if (kind === 'meal') {
         document.dispatchEvent(new CustomEvent('nutrition:openaddtray', { detail: { type: 'meal', trigger: button } }));
       } else {
-        document.dispatchEvent(new CustomEvent('nutrition:startadd', { detail: { kind } }));
+        document.dispatchEvent(new CustomEvent('nutrition:startadd', { detail: { kind, trigger: button } }));
       }
     });
   });
   mealTrigger.addEventListener('click', () => showMeals(true));
+  types.querySelector('[data-add-type="drink"]').addEventListener('click', (event) => {
+    document.dispatchEvent(new CustomEvent('nutrition:startadd', {
+      detail: { kind: 'drink', trigger: event.currentTarget },
+    }));
+  });
   addedTrigger.querySelector('span').setAttribute('aria-live', 'polite');
   addedTrigger.addEventListener('click', () => {
     syncAddedCategories(false);

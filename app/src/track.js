@@ -49,6 +49,7 @@
   let editing;
   let editTrigger;
   let pendingLogKind = null;
+  const expandedGroups = new Map();
   let logs = {};
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
@@ -122,29 +123,116 @@
   new ResizeObserver(syncPeriodIndicator).observe(periodTabs);
   document.fonts.ready.then(syncPeriodIndicator);
 
-  function startAdd(kind, meal) {
+  function startAdd(kind, meal, trigger) {
     pendingLogKind = kind;
+    if (kind === 'drink') {
+      document.dispatchEvent(new CustomEvent('nutrition:openaddtray', {
+        detail: { meal: meal || 'All', kind, trigger: trigger || document.querySelector('.add-button') },
+      }));
+      return;
+    }
     location.hash = 'menu';
     if (meal) document.querySelector(`#meal-picker-menu [data-meal="${meal}"]`)?.click();
   }
-  document.addEventListener('nutrition:startadd', (event) => startAdd(event.detail.kind));
+  document.addEventListener('nutrition:startadd', (event) => startAdd(event.detail.kind, undefined, event.detail.trigger));
+  document.addEventListener('nutrition:openmeal', (event) => {
+    pendingLogKind = event.detail.kind || null;
+  });
+  document.addEventListener('nutrition:mealpickerclose', () => { pendingLogKind = null; });
   const entryKind = (entry) => entry.kind || (entry.meal === 'Snack' ? 'snack' : entry.meal === 'Drink' ? 'drink' : 'meal');
+  const foodOrder = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
 
   function renderEntries(target, entries, kind) {
     target.replaceChildren();
     const groups = new Map();
     if (kind === 'meal') ['Breakfast', 'Lunch', 'Dinner'].forEach((meal) => groups.set(meal, []));
+    else groups.set(kind === 'snack' ? 'Snacks' : 'Drinks', []);
     entries.forEach((entry) => {
-      const label = `${period === 'week' ? `${dateFormat.format(parseDate(entry.date))} · ` : ''}${kind === 'meal' ? entry.meal : kind === 'snack' ? 'Snack' : 'Drink'}`;
+      const label = `${period === 'week' ? `${dateFormat.format(parseDate(entry.date))} · ` : ''}${kind === 'meal' ? entry.meal : kind === 'snack' ? 'Snacks' : 'Drinks'}`;
       if (!groups.has(label)) groups.set(label, []);
       groups.get(label).push(entry);
     });
     groups.forEach((items, label) => {
+      if (kind === 'meal') items.sort((a, b) =>
+        foodOrder.compare(a.ingredientGroup?.name || a.name, b.ingredientGroup?.name || b.name)
+        || foodOrder.compare(a.name, b.name)
+        || foodOrder.compare(a.key, b.key));
       const group = document.createElement('div');
       group.className = 'track-meal-group';
-      const heading = document.createElement('h3');
-      heading.textContent = label;
-      group.append(heading);
+      const groupKey = `${selected}-${kind}-${label}`;
+      group.dataset.trackGroup = groupKey;
+      const isExpanded = expandedGroups.get(groupKey) ?? items.length > 0;
+      const panelId = `track-items-${kind}-${groups.size}-${[...groups.keys()].indexOf(label)}`;
+      const header = document.createElement('div');
+      header.className = 'track-meal-header';
+      const heading = document.createElement(kind === 'meal' ? 'h3' : 'h2');
+      if (kind !== 'meal') heading.id = `track-${kind === 'snack' ? 'snacks' : 'drinks'}-title`;
+      const toggle = document.createElement('button');
+      toggle.className = 'track-meal-toggle';
+      toggle.type = 'button';
+      toggle.setAttribute('aria-expanded', String(isExpanded));
+      toggle.setAttribute('aria-controls', panelId);
+      const title = document.createElement('span');
+      title.textContent = label;
+      toggle.append(title);
+      toggle.insertAdjacentHTML('beforeend', '<svg class="icon" aria-hidden="true"><use href="#expand-more"/></svg>');
+      heading.append(toggle);
+      const add = document.createElement('button');
+      add.className = 'track-add';
+      add.type = 'button';
+      add.setAttribute('aria-label', `Add to ${label}`);
+      add.setAttribute('aria-haspopup', 'dialog');
+      add.setAttribute('aria-controls', 'add-meal-dialog');
+      add.setAttribute('aria-expanded', 'false');
+      add.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#plus"/></svg>';
+      add.addEventListener('click', () => {
+        pendingLogKind = kind;
+        document.dispatchEvent(new CustomEvent('nutrition:openaddtray', {
+          detail: { meal: kind === 'meal' ? label : 'All', kind, trigger: add },
+        }));
+      });
+      header.append(heading, add);
+      const itemsPanel = document.createElement('div');
+      itemsPanel.id = panelId;
+      itemsPanel.className = 'track-meal-items';
+      itemsPanel.hidden = !isExpanded;
+      itemsPanel.inert = !isExpanded;
+      let panelAnimation;
+      toggle.addEventListener('click', () => {
+        const expanded = toggle.getAttribute('aria-expanded') === 'true';
+        const startHeight = itemsPanel.getBoundingClientRect().height;
+        const startOpacity = itemsPanel.hidden ? 0 : getComputedStyle(itemsPanel).opacity;
+        panelAnimation?.cancel();
+        expandedGroups.set(groupKey, !expanded);
+        toggle.setAttribute('aria-expanded', String(!expanded));
+        itemsPanel.inert = expanded;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          itemsPanel.hidden = expanded;
+          return;
+        }
+        itemsPanel.hidden = false;
+        const animation = itemsPanel.animate([
+          { height: `${startHeight}px`, opacity: startOpacity, overflow: 'hidden' },
+          { height: expanded ? '0px' : `${itemsPanel.scrollHeight}px`, opacity: expanded ? 0 : 1, overflow: 'hidden' },
+        ], { duration: 240, easing: 'cubic-bezier(.2, 0, 0, 1)', fill: 'both' });
+        panelAnimation = animation;
+        animation.onfinish = () => {
+          if (panelAnimation !== animation) return;
+          itemsPanel.hidden = expanded;
+          animation.cancel();
+          panelAnimation = null;
+        };
+      });
+      group.append(header, itemsPanel);
+      if (!items.length) {
+        const empty = document.createElement('p');
+        empty.className = 'track-empty';
+        empty.textContent = kind === 'meal'
+          ? `No foods logged for ${label.toLowerCase()} yet.`
+          : `No ${label.toLowerCase()} logged yet.`;
+        itemsPanel.append(empty);
+      }
+      const ingredientCards = new Map();
       items.forEach((entry) => {
         const row = document.createElement('div');
         row.className = 'menu-food track-food';
@@ -165,8 +253,8 @@
         const name = document.createElement('strong');
         name.textContent = entry.name;
         const serving = document.createElement('span');
-        serving.className = 'sr-only';
-        serving.textContent = `${number(entry.quantity)} ${entry.quantity === 1 ? 'serving' : 'servings'} · ${entry.serving}`;
+        serving.className = 'track-food-serving';
+        serving.textContent = entry.quantity === 1 ? entry.serving : `${number(entry.quantity)} servings · ${entry.serving}`;
         text.append(name, serving);
         const button = document.createElement('button');
         button.className = 'track-edit';
@@ -182,18 +270,44 @@
           quantity.focus();
           quantity.select();
         });
-        row.append(text, button);
-        group.append(row);
+        const remove = document.createElement('button');
+        remove.className = 'track-delete';
+        remove.type = 'button';
+        remove.setAttribute('aria-label', `Delete ${entry.name}`);
+        remove.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#delete"/></svg>';
+        remove.addEventListener('click', () => {
+          const index = [...itemsPanel.querySelectorAll('.track-delete')].indexOf(remove);
+          const log = dayLog(entry.date);
+          log.entries = log.entries.filter((item) => item.key !== entry.key);
+          persist();
+          render();
+          const updated = document.getElementById(panelId);
+          const next = updated.querySelectorAll('.track-delete')[Math.min(index, items.length - 2)];
+          (next || updated.previousElementSibling.querySelector('.track-add')).focus({ preventScroll: true });
+        });
+        row.append(text, button, remove);
+        if (entry.ingredientGroup) {
+          const ingredientGroup = entry.ingredientGroup;
+          const key = JSON.stringify([entry.date, entry.meal, ingredientGroup.station || ingredientGroup.name]);
+          let ingredientItems = ingredientCards.get(key);
+          if (!ingredientItems) {
+            const card = document.createElement('section');
+            card.className = 'track-combo';
+            const heading = document.createElement('h4');
+            heading.className = 'track-combo-title';
+            heading.textContent = ingredientGroup.name;
+            ingredientItems = document.createElement('div');
+            ingredientItems.className = 'track-combo-items';
+            card.append(heading, ingredientItems);
+            ingredientCards.set(key, ingredientItems);
+            const slot = document.createElement('div');
+            slot.className = 'track-combo-slot';
+            slot.append(card);
+            itemsPanel.append(slot);
+          }
+          ingredientItems.append(row);
+        } else itemsPanel.append(row);
       });
-      if (kind === 'meal') {
-        const add = document.createElement('button');
-        add.className = 'track-add';
-        add.type = 'button';
-        add.setAttribute('aria-label', `Add to ${label}`);
-        add.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#plus"/></svg><span>Add</span>';
-        add.addEventListener('click', () => startAdd('meal', label));
-        group.append(add);
-      }
       target.append(group);
     });
   }
@@ -520,12 +634,39 @@
     if (changed) renderDateChange();
     else render();
   });
+  document.addEventListener('nutrition:viewtracked', (event) => {
+    const { date, groups } = event.detail;
+    const groupKeys = groups.map(({ kind, meal }) => `${date}-${kind}-${kind === 'meal' ? meal : kind === 'snack' ? 'Snacks' : 'Drinks'}`);
+    groupKeys.forEach((key) => expandedGroups.set(key, true));
+    if (period !== 'day') selectPeriod('day');
+    document.dispatchEvent(new CustomEvent('nutrition:selectdate', { detail: { date } }));
+    dateAnimation?.cancel();
+    render();
+    const reveal = () => requestAnimationFrame(() => {
+      const group = [...content.querySelectorAll('.track-meal-group')].find((element) => element.dataset.trackGroup === groupKeys[0]);
+      if (!group) return;
+      group.querySelector('.track-meal-toggle').focus({ preventScroll: true });
+      group.scrollIntoView({ block: 'start', behavior: 'instant' });
+    });
+    if (location.hash === '#track') reveal();
+    else {
+      window.addEventListener('hashchange', reveal, { once: true });
+      location.hash = 'track';
+    }
+  });
   document.addEventListener('nutrition:logchange', (event) => {
     const { date, key, food, quantity: amount, kind } = event.detail;
     const log = dayLog(date);
+    const logKind = kind || pendingLogKind || (/smoothie|beverage|drink/i.test(food.category || '') ? 'drink' : food.meal === 'Snack' ? 'snack' : food.meal === 'Drink' ? 'drink' : 'meal');
+    const wasEmpty = !log.entries.some((entry) => entryKind(entry) === logKind
+      && (logKind !== 'meal' || entry.meal === food.meal));
+    if (amount > 0 && wasEmpty) {
+      const label = logKind === 'meal' ? food.meal : logKind === 'snack' ? 'Snacks' : 'Drinks';
+      expandedGroups.set(`${date}-${logKind}-${label}`, true);
+    }
     log.entries = log.entries.filter((entry) => entry.key !== key);
     if (amount > 0) log.entries.push({ key, name: food.name, image: food.image, meal: food.meal, category: food.category,
-      kind: kind || pendingLogKind || (/smoothie|beverage|drink/i.test(food.category || '') ? 'drink' : food.meal === 'Snack' ? 'snack' : food.meal === 'Drink' ? 'drink' : 'meal'),
+      kind: logKind,
       serving: food.serving, quantity: amount, ingredientGroup: food.ingredientGroup,
       macros: ['Total Carbohydrates (g)', 'Total Fat (g)', 'Protein (g)'].map((name) => nutrient(food, name)),
       calories: Number(food.nutrition?.calories) || 0, fibre: nutrient(food, 'Dietary Fiber (g)'),

@@ -1,4 +1,220 @@
 {
+  "drink-station-natural-water": {
+    "source": "https://www.pexels.com/photo/glass-of-water-on-a-table-25595771/",
+    "download": "https://images.pexels.com/photos/25595771/pexels-photo-25595771.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "photographer": "Jonathan Santiago",
+    "license": "Pexels License",
+    "menuItems": ["Water"],
+    "note": "Representative real photo of water on a wooden table; cropped around the glass.",
+    "crops": {
+      "Water": {"imageScale": 1.5, "imagePosition": "50% 50%"}
+    }
+  },
+  "drink-station-natural-diet-pepsi": {
+    "source": "https://unsplash.com/photos/eX2u1YM7b3E",
+    "download": "https://images.unsplash.com/photo-1607835498702-6e8d59dba4ec?auto=format&fit=max&w=1000&q=85",
+    "photographer": "Andrew George",
+    "license": "Unsplash License",
+    "menuItems": [
+      "Diet Pepsi"
+    ],
+    "note": "Representative real photo in a natural setting; not the dining hall actual serving.",
+    "crop": [
+      0.43,
+      0.02,
+      0.93,
+      0.77
+    ]
+  },
+  "drink-station-natural-7up": {
+    "source": "https://www.chefsteps.com/activities/lemon-lime-soda",
+    "download": "https://d3awvtnmmsvyot.cloudfront.net/api/file/JSpbKQF1QPuWxjxCui2A",
+    "note": "Representative lemon-lime soda served in a glass.",
+    "menuItems": [
+      "7UP"
+    ],
+    "crop": {
+      "center": [
+        0.5,
+        0.5
+      ]
+    }
+  },
+  "drink-station-natural-schweppes": {
+    "source": "https://www.pexels.com/photo/close-up-shot-of-a-glass-of-drink-9946170/",
+    "download": "https://images.pexels.com/photos/9946170/pexels-photo-9946170.jpeg?auto=compress&cs=tinysrgb&w=1000",
+    "photographer": "Екатерина Шумских",
+    "license": "Pexels License",
+    "note": "Representative sparkling drink; fountain flavour is unspecified.",
+    "menuItems": [
+      "Schweppes"
+    ],
+    "crop": {
+      "center": [
+        0.5,
+        0.5
+      ]
+    }
+  },
+  "drink-station-natural-dr-pepper": {
+    "source": "https://www.pexels.com/photo/a-cola-on-a-drinking-glass-with-ice-cubes-8879626/",
+    "download": "https://images.pexels.com/photos/8879626/pexels-photo-8879626.jpeg?auto=compress&cs=tinysrgb&w=900",
+    "photographer": "Ron Lach",
+    "license": "Pexels License",
+    "menuItems": [
+      "Dr Pepper"
+    ],
+    "note": "User-selected representative photo of dark soda over ice; not a verified Dr Pepper serving.",
+    "crop": {
+      "center": [
+        0.5,
+        0.5
+      ]
+    }
+  },
+  "drink-station-natural-brisk": {
+    "source": "https://www.pexels.com/photo/close-up-of-a-glass-of-iced-tea-by-a-window-37658884/",
+    "download": "https://images.pexels.com/photos/37658884/pexels-photo-37658884.jpeg?auto=compress&cs=tinysrgb&w=1000",
+    "photographer": "Nguyen Huy",
+    "license": "Pexels License",
+    "note": "Representative iced tea served in a glass.",
+    "menuItems": [
+      "Brisk"
+    ],
+    "crop": {
+      "center": [
+        0.5,
+        0.75
+      ]
+    }
+  },
+  "drink-station-natural-cranberry": {
+    "source": "https://www.alphafoodie.com/how-to-make-cranberry-juice/",
+    "download": "https://www.alphafoodie.com/wp-content/uploads/2021/11/Cranberry-Juice-Main1.jpeg",
+    "photographer": "Samira Kazan",
+    "menuItems": [
+      "Cranberry"
+    ],
+    "note": "Representative real photo in a natural setting; not the dining hall actual serving.",
+    "crop": {
+      "center": [
+        0.5,
+        0.5
+      ]
+    }
+  },
+  "drink-station-natural-coffee": {
+    "source": "https://www.pexels.com/photo/close-up-of-simple-black-coffee-on-wooden-table-36730910/",
+    "download": "https://images.pexels.com/photos/36730910/pexels-photo-36730910.jpeg?auto=compress&cs=tinysrgb&w=1000",
+    "photographer": "Luk Sauvage",
+    "license": "Pexels License",
+    "menuItems": [
+      "Coffee (Ethical Bean)"
+    ],
+    "note": "Representative real photo in a natural setting; not the dining hall actual serving.",
+    "crop": {
+      "center": [
+        0.5,
+        0.5
+      ]
+    }
+  },
+  "drink-station-natural-tea": {
+    "source": "https://www.pexels.com/photo/clear-glass-tea-cup-with-tea-7367993/",
+    "download": "https://images.pexels.com/photos/7367993/pexels-photo-7367993.jpeg?auto=compress&cs=tinysrgb&w=1000",
+    "photographer": "Evgeniy Alekseyev",
+    "license": "Pexels License",
+    "menuItems": [
+      "Tea (Four O Clock)"
+    ],
+    "note": "Representative real photo in a natural setting; not the dining hall actual serving.",
+    "crop": [
+      0.56,
+      0.25,
+      1,
+      0.91
+    ]
+  },
+  "drink-station-natural-milk": {
+    "source": "https://www.pexels.com/photo/a-person-holding-a-glass-with-milk-on-table-8285566/",
+    "download": "https://images.pexels.com/photos/8285566/pexels-photo-8285566.jpeg?auto=compress&cs=tinysrgb&w=1000",
+    "photographer": "cottonbro studio",
+    "license": "Pexels License",
+    "menuItems": [
+      "Milk"
+    ],
+    "note": "Representative real photo in a natural setting; not the dining hall actual serving.",
+    "crop": {
+      "center": [
+        0.5,
+        0.7
+      ]
+    }
+  },
+  "drink-station-natural-chocolate-milk": {
+    "source": "https://www.figjar.com/homemade-chocolate-milk/",
+    "download": "https://www.figjar.com/wp-content/uploads/2022/01/homemade-chocolate-milk-683x1024.jpg",
+    "photographer": "Becky Schmieg",
+    "menuItems": [
+      "Chocolate Milk"
+    ],
+    "note": "Representative real photo in a natural setting; not the dining hall actual serving.",
+    "crop": {
+      "center": [
+        0.5,
+        0.5
+      ]
+    }
+  },
+  "drink-station-natural-hot-chocolate": {
+    "source": "https://www.pexels.com/photo/artisan-ceramic-bowl-of-hot-chocolate-on-wooden-table-36209722/",
+    "download": "https://images.pexels.com/photos/36209722/pexels-photo-36209722.jpeg?auto=compress&cs=tinysrgb&w=1000",
+    "photographer": "Raymond Petrik",
+    "license": "Pexels License",
+    "menuItems": [
+      "Hot Chocolate"
+    ],
+    "note": "Representative real photo in a natural setting; not the dining hall actual serving.",
+    "crop": {
+      "center": [
+        0.5,
+        0.5
+      ]
+    }
+  },
+  "drink-station-natural-cream": {
+    "source": "https://localfarmbox.co.uk/organic-double-cream-250ml.html",
+    "download": "https://localfarmbox.co.uk/images/P/3958_116B240B-297B-CF3F-D193-22CDAD34F15C.jpg",
+    "menuItems": [
+      "Cream"
+    ],
+    "note": "Representative cream in a conventional white ceramic pitcher on rustic wood and coarse burlap; cropped around the pitcher.",
+    "crop": {
+      "center": [
+        0.95,
+        0.5
+      ]
+    },
+    "crops": {
+      "Cream": {"imageScale": 1, "imagePosition": "50% 50%"}
+    }
+  },
+  "drink-station-natural-sugar": {
+    "source": "https://www.pexels.com/photo/close-up-shot-of-cups-of-coffee-beside-sugar-6377345/",
+    "download": "https://images.pexels.com/photos/6377345/pexels-photo-6377345.jpeg?auto=compress&cs=tinysrgb&w=1000",
+    "photographer": "Skylar Kang",
+    "license": "Pexels License",
+    "menuItems": [
+      "Sugar"
+    ],
+    "note": "Representative real photo in a natural setting; not the dining hall actual serving.",
+    "crop": [
+      0.55,
+      0.25,
+      1,
+      0.93
+    ]
+  },
   "avocado": {
     "source": "https://unsplash.com/photos/B_8cCKZO3Fg",
     "download": "https://images.unsplash.com/photo-1522774354045-e5db7fca06cd?fm=jpg&fit=crop&w=600&h=600&q=85"
