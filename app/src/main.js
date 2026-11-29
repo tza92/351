@@ -7,7 +7,8 @@ function syncModalFrame() {
   const bottomSurface = styles?.position === 'fixed' && parseFloat(styles.bottom) === 0
     ? styles.backgroundColor : null;
   const backdrop = modal ? getComputedStyle(modal, '::backdrop').backgroundColor : null;
-  window.parent.postMessage({ type: 'app-modal-state', open: Boolean(modal), bottomSurface, backdrop }, origin);
+  const overlayBottom = modal?.id === 'add-tray' && modal.classList.contains('is-quick-add');
+  window.parent.postMessage({ type: 'app-modal-state', open: Boolean(modal), bottomSurface, backdrop, overlayBottom }, origin);
 }
 
 new MutationObserver(syncModalFrame).observe(document.body, {

@@ -121,24 +121,17 @@
   new ResizeObserver(syncPeriodIndicator).observe(periodTabs);
   document.fonts.ready.then(syncPeriodIndicator);
 
-  function startAdd(kind) {
+  function startAdd(kind, meal) {
     pendingLogKind = kind;
     location.hash = 'menu';
+    if (meal) document.querySelector(`#meal-picker-menu [data-meal="${meal}"]`)?.click();
   }
   const entryKind = (entry) => entry.kind || (entry.meal === 'Snack' ? 'snack' : entry.meal === 'Drink' ? 'drink' : 'meal');
 
   function renderEntries(target, entries, kind) {
     target.replaceChildren();
-    if (!entries.length) {
-      const button = document.createElement('button');
-      button.className = 'track-empty-card';
-      button.type = 'button';
-      button.innerHTML = `<span>Add ${kind === 'meal' ? 'a meal' : kind === 'snack' ? 'a snack' : 'a drink'}</span><svg class="icon" aria-hidden="true"><use href="#plus"/></svg>`;
-      button.addEventListener('click', () => startAdd(kind));
-      target.append(button);
-      return;
-    }
     const groups = new Map();
+    if (kind === 'meal') ['Breakfast', 'Lunch', 'Dinner'].forEach((meal) => groups.set(meal, []));
     entries.forEach((entry) => {
       const label = `${period === 'week' ? `${dateFormat.format(parseDate(entry.date))} · ` : ''}${kind === 'meal' ? entry.meal : kind === 'snack' ? 'Snack' : 'Drink'}`;
       if (!groups.has(label)) groups.set(label, []);
@@ -146,7 +139,7 @@
     });
     groups.forEach((items, label) => {
       const group = document.createElement('div');
-      group.className = 'menu-ingredients track-meal-group';
+      group.className = 'track-meal-group';
       const heading = document.createElement('h3');
       heading.textContent = label;
       group.append(heading);
@@ -158,6 +151,13 @@
           photo.src = `assets/foods/${entry.image}`;
           photo.alt = '';
           row.append(photo);
+        } else {
+          const placeholder = document.createElement('span');
+          placeholder.className = 'food-thumbnail food-thumbnail--placeholder';
+          placeholder.setAttribute('aria-hidden', 'true');
+          const icon = entry.category === 'Smoothies' ? 'drink' : entry.category === 'Bakery' ? 'cookie' : 'plate';
+          placeholder.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#${icon}"/></svg>`;
+          row.append(placeholder);
         }
         const text = document.createElement('div');
         const name = document.createElement('strong');
@@ -183,6 +183,15 @@
         row.append(text, button);
         group.append(row);
       });
+      if (kind === 'meal') {
+        const add = document.createElement('button');
+        add.className = 'track-add';
+        add.type = 'button';
+        add.setAttribute('aria-label', `Add to ${label}`);
+        add.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#plus"/></svg><span>Add</span>';
+        add.addEventListener('click', () => startAdd('meal', label));
+        group.append(add);
+      }
       target.append(group);
     });
   }
@@ -270,7 +279,6 @@
     renderEntries(document.querySelector('.track-meal-list'), meals, 'meal');
     renderEntries(document.querySelector('.track-snack-list'), entries.filter((entry) => entryKind(entry) === 'snack'), 'snack');
     renderEntries(document.querySelector('.track-drink-list'), entries.filter((entry) => entryKind(entry) === 'drink'), 'drink');
-    document.querySelector('.track-add').hidden = !meals.length;
     if (!notesDialog.open) note.value = dayLog(selected).note || '';
     const hasNote = Boolean(dayLog(selected).note?.trim());
     notesPreview.textContent = hasNote ? 'View note' : 'Add a note';
@@ -458,14 +466,12 @@
     });
   }
   document.querySelector('.track-more').addEventListener('click', toggleSummary);
-  document.querySelector('.track-add').addEventListener('click', () => startAdd('meal'));
+  document.querySelectorAll('[data-track-add]').forEach((button) => {
+    button.addEventListener('click', () => startAdd(button.dataset.trackAdd));
+  });
   window.addEventListener('hashchange', () => {
     periodTabs.classList.remove('is-switching');
     if (location.hash !== '#menu') pendingLogKind = null;
-  });
-  document.querySelector('[data-add-type="log"]').addEventListener('click', () => {
-    if (location.hash === '#track') document.querySelector('.add-tray-close').click();
-    else location.hash = 'track';
   });
   notesTrigger.addEventListener('click', () => {
     if (notesDialog.open || closingNotes) return;
@@ -516,9 +522,9 @@
     const { date, key, food, quantity: amount, kind } = event.detail;
     const log = dayLog(date);
     log.entries = log.entries.filter((entry) => entry.key !== key);
-    if (amount > 0) log.entries.push({ key, name: food.name, image: food.image, meal: food.meal,
+    if (amount > 0) log.entries.push({ key, name: food.name, image: food.image, meal: food.meal, category: food.category,
       kind: kind || pendingLogKind || (/smoothie|beverage|drink/i.test(food.category || '') ? 'drink' : food.meal === 'Snack' ? 'snack' : food.meal === 'Drink' ? 'drink' : 'meal'),
-      serving: food.serving, quantity: amount,
+      serving: food.serving, quantity: amount, ingredientGroup: food.ingredientGroup,
       macros: ['Total Carbohydrates (g)', 'Total Fat (g)', 'Protein (g)'].map((name) => nutrient(food, name)),
       calories: Number(food.nutrition?.calories) || 0, fibre: nutrient(food, 'Dietary Fiber (g)'),
       nutrients: Object.fromEntries(trackedNutrients.map(([, name]) => [name, nutrientValue(food, name)])) });

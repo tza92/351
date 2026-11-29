@@ -12,13 +12,15 @@ import re
 import subprocess
 import unicodedata
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 WORKSPACE = Path(__file__).resolve().parents[2]
 RESEARCH = WORKSPACE / '.dev/artifacts/nutrition-extraction'
 CLASSIFICATION = WORKSPACE / '.dev/artifacts/sfu-dining-report'
 OUTPUT = WORKSPACE / 'app/src/data'
+AUDIT = WORKSPACE / '.dev/artifacts/menu-recheck-2026-11-27'
+VERIFIED_DATES = ('2026-11-26', '2026-11-27')
 ANCHOR = date(2026, 10, 26)
 STATIONS = {'RISE AND DINE':'rise-and-dine','CREATE':'create','LEAF MARKET':'leaf-market','GLOBAL EATS':'global-eats','THE SPROUT':'sprout','SPOONS AND LADLES':'spoons-and-ladles','THE STACKS':'stacks','THE HOT PLATE (TEPPANYAKI)':'hot-plate','YIN AND YUM':'yin-and-yum','FRESH BOWL':'fresh-bowl','NORI':'nori','GRILL HOUSE':'grill-house','AL FORNO':'al-forno','SWEET TREATS':'sweet-treats'}
 
@@ -48,6 +50,13 @@ def main():
     classifier = helper_namespace(CLASSIFICATION/'build_food_filters.py', {'normalize','classify'})
     breakfast = read(RESEARCH/'daily-source.json') + read(RESEARCH/'earlier-two-weeks-source.json')
     raw_days = [{**d,'meal':'breakfast'} for d in breakfast] + read(RESEARCH/'main-meals-source.json')
+    # Import the verified new dates without replacing retained historical captures
+    # with the live API's now-empty archive responses.
+    for day in VERIFIED_DATES:
+        captured = read(AUDIT/f'{day}.json')
+        assert {r['meal'] for r in captured} == {'breakfast', 'lunch', 'dinner'}
+        assert all(r['date'] == day and r.get('menu', {}).get('period', {}).get('categories') for r in captured)
+        raw_days.extend(captured)
     known_categories = {}; known_metadata = {}; name_ids = {}; catalogs = {}; additions = {m:{} for m in app}
     for meal,data in app.items():
         catalogs[meal] = copy.deepcopy(data['catalog'])
@@ -111,6 +120,20 @@ def main():
                     assert len(matches)==1,(meal,day,station,name,entry['serving'])
                     key = json.dumps([day,meal,station,entry['food'],entry['serving']],ensure_ascii=False,separators=(',',':'))
                     bindings[key] = next(iter(matches))
+    historical_soups = []
+    for meal in ('Lunch', 'Dinner'):
+        for day in VERIFIED_DATES:
+            menu = all_days[meal][day]
+            station = 'spoons-and-ladles'
+            if menu['stations'].get(station):
+                continue
+            source_day = (date.fromisoformat(day) - timedelta(days=28)).isoformat()
+            historical = all_days[meal][source_day]
+            menu['stations'][station] = copy.deepcopy(historical['stations'][station])
+            menu.setdefault('stationSourceDates', {})[station] = source_day
+            menu.setdefault('stationSources', {})[station] = historical['source']
+            historical_soups.append({'meal': meal, 'date': day, 'sourceDate': source_day,
+                                     'items': len(menu['stations'][station])})
     extra_days = {m:{d:menu for d,menu in days.items() if d not in app[m]['days']} for m,days in all_days.items()}
     templates = {}
     for meal,days in all_days.items():
@@ -124,9 +147,11 @@ def main():
         {'sourceDate':'2026-10-15','entries':all_days['Dinner']['2026-10-15']['stations']['grill-house']},
     ]}}}}
     supplement = {'anchorDate':ANCHOR.isoformat(),'periodDays':28,'unpublishedDates':sorted(unpublished),'templates':templates,'specials':specials,'menus':{m:{'catalog':additions[m],'days':extra_days[m]} for m in app}}
-    (OUTPUT/'menu-cycle-data.js').write_text('// Observed SFU menus supplementing November 2-21; missing slots are not invented.\nwindow.nutritionCycle = '+json.dumps(supplement,ensure_ascii=False,separators=(',',':'))+';\n',encoding='utf-8')
+    (OUTPUT/'menu-cycle-data.js').write_text('// SFU menus through November 27; missing soup stations retain their dated historical sources.\nwindow.nutritionCycle = '+json.dumps(supplement,ensure_ascii=False,separators=(',',':'))+';\n',encoding='utf-8')
     (OUTPUT/'nutrition.js').write_text('// Published SFU nutrition matched to source date, meal, station, food and portion.\n// Cycle projections retain the original source nutrition, including missing values.\nwindow.nutritionFacts = '+json.dumps({'records':records,'bindings':bindings},ensure_ascii=False,separators=(',',':'))+';\n',encoding='utf-8')
     report = {'periodDays':28,'anchorDate':ANCHOR.isoformat(),'publishedDays':{m:len(d) for m,d in all_days.items()},'newPublishedDays':{m:len(d) for m,d in extra_days.items()},'newCatalogItems':{m:len(d) for m,d in additions.items()},'coveredPhases':{m:sum(d is not None for d in phases) for m,phases in templates.items()},'nutritionRecords':len(records),'originalNutritionBindings':len(bindings),'specialAlternation':'Dinner Grill House, cycle day 18: Nov 12 beef burrito station and Oct 15 burger/chicken station alternate on projected 28-day passes. Published dates always win.'}
+    report['verifiedDatesAdded'] = list(VERIFIED_DATES)
+    report['historicalSoupStations'] = historical_soups
     (RESEARCH/'app-cycle-build.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
     print(json.dumps(report,indent=2))
 

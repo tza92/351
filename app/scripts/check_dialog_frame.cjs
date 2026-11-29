@@ -62,6 +62,17 @@ assert.ok('sheetSurface' in screen.dataset);
 assert.equal(properties.get('--sheet-surface'), sheet.styles.backgroundColor);
 assert.equal(properties.get('--modal-backdrop'), sheet.backdrop);
 
+// Only the quick-add review extends underneath the home indicator.
+dialogs = [{ ...sheet, id: 'add-tray', classList: { contains: (name) => name === 'is-quick-add' } }];
+app.syncModalFrame();
+assert.ok(classes.has('quick-add-open'));
+dialogs = [{ ...sheet, id: 'add-tray', classList: { contains: () => false } }];
+app.syncModalFrame();
+assert.equal(classes.has('quick-add-open'), false);
+dialogs = [sheet];
+app.syncModalFrame();
+assert.equal(classes.has('quick-add-open'), false);
+
 // A new sheet colour must flow through rather than retaining the previous one.
 sheet.styles.backgroundColor = 'rgb(60, 70, 80)';
 app.syncModalFrame();
@@ -80,6 +91,7 @@ assert.equal(properties.has('--sheet-surface'), false);
 dialogs = [];
 app.syncModalFrame();
 assert.equal(classes.has('modal-open'), false);
+assert.equal(classes.has('quick-add-open'), false);
 assert.equal(properties.size, 0);
 
 dialogs = [sheet];

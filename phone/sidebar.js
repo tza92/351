@@ -15,6 +15,7 @@ window.addEventListener('message', (event) => {
   if (event.data?.type === 'app-modal-state') {
     if (typeof event.data.open === 'boolean') {
       previewScreen.classList.toggle('modal-open', event.data.open);
+      previewScreen.classList.toggle('quick-add-open', event.data.open && event.data.overlayBottom === true);
       const isColor = (value) => typeof value === 'string' && CSS.supports('color', value);
       if (event.data.open && isColor(event.data.bottomSurface)) {
         previewScreen.dataset.sheetSurface = '';
@@ -53,7 +54,7 @@ window.addEventListener('message', (event) => {
 });
 
 appFrame.addEventListener('load', () => {
-  previewScreen.classList.remove('sidebar-open', 'modal-open');
+  previewScreen.classList.remove('sidebar-open', 'modal-open', 'quick-add-open');
   delete previewScreen.dataset.sheetSurface;
   previewScreen.style.removeProperty('--sheet-surface');
   previewScreen.style.removeProperty('--modal-backdrop');

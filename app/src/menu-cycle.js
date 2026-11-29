@@ -30,7 +30,8 @@
     const sourceDate = cycle.templates[meal]?.[phase];
     if (!sourceDate) return { menu: null, projected: true, cycleWeek };
     const template = data.days[sourceDate];
-    const menu = { ...template, stations: { ...template.stations }, sourceDate, stationSourceDates: {}, stationSources: {} };
+    const menu = { ...template, stations: { ...template.stations }, sourceDate,
+      stationSourceDates: { ...template.stationSourceDates }, stationSources: { ...template.stationSources } };
     const cycleNumber = Math.floor(offset / cycle.periodDays);
     const specialStations = cycle.specials[meal]?.[phase] || {};
     for (const [station, rule] of Object.entries(specialStations)) {

@@ -146,6 +146,22 @@ body {
   opacity: 0;
 }
 
+/* Let the quick-add review scroll behind the home indicator. */
+.screen.quick-add-open .app-content {
+  grid-column: 1;
+  grid-row: 2 / 4;
+}
+
+.screen.quick-add-open .safe-area-bottom {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--safe-bottom);
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .safe-area-top::after,
   .safe-area-bottom::after {
@@ -348,6 +364,11 @@ body {
   .screen {
     grid-template-rows: minmax(0, 1fr);
     border-radius: 0;
+  }
+
+  .screen.quick-add-open .app-content {
+    grid-column: auto;
+    grid-row: auto;
   }
 
   .side-button,

@@ -5,6 +5,10 @@
   const menuContent = document.querySelector('.menu-content');
   const trackContent = document.querySelector('.track-content');
   const mealSheet = document.querySelector('#add-meal-dialog');
+  const selectionButton = mealSheet.querySelector('.add-meal-select');
+  const selectionDone = mealSheet.querySelector('.add-meal-selection-done');
+  const selectionCount = mealSheet.querySelector('.add-meal-selected-count');
+  const mealCloseButton = mealSheet.querySelector('.add-meal-close');
   const search = document.querySelector('#menu-search');
   const list = document.querySelector('.menu-foods');
   const empty = document.querySelector('.menu-empty');
@@ -126,6 +130,9 @@
   const foodState = new Map();
   const collapsedStations = new Set();
   let foods = [];
+  let selectingFoods = false;
+  const selectedFoods = new Map();
+  const originalSelections = new Map();
   let selectedDate = app.dataset.selectedDate;
   const menuDate = document.querySelector('.menu-date');
   const sectionTitle = document.querySelector('#menu-section-title');
@@ -242,12 +249,111 @@
   });
   let mealSheetTrigger;
   let closingMealSheet = false;
+  let selectionConfirmed = false;
   let pageTitleBeforeSheet;
   const locationPicker = mealSheet.querySelector('.add-meal-location');
   const locationTitle = mealSheet.querySelector('.add-meal-location-label');
   const locationMenu = mealSheet.querySelector('#add-meal-location-menu');
   const locationOptions = [...locationMenu.querySelectorAll('[data-location]')];
   let selectedLocation = 'Dining Commons';
+  let ingredientFocus;
+
+  function foodIngredientGroup(food) {
+    if (!isIngredient(food)) return undefined;
+    const stationFoods = foods.filter((item) => item.meal === food.meal && item.station === food.station);
+    return { station: food.station, name: ingredientBuilder(food.station, stationFoods).name };
+  }
+
+  function isFocusedIngredient(food) {
+    return !ingredientFocus || (food.meal === ingredientFocus.meal
+      && food.station === ingredientFocus.station && isIngredient(food));
+  }
+
+  const locationMeasure = document.createElement('canvas').getContext('2d');
+  function fitLocationTitle() {
+    if (!mealSheet.open || !locationTitle.clientWidth) return;
+    const headingStyle = getComputedStyle(locationPicker.closest('h2'));
+    const min = parseFloat(headingStyle.getPropertyValue('--location-font-min'));
+    const max = parseFloat(headingStyle.fontSize);
+    locationMeasure.font = `${headingStyle.fontWeight} ${max}px ${headingStyle.fontFamily}`;
+    const available = locationPicker.closest('h2').clientWidth - 28;
+    const width = (text) => locationMeasure.measureText(text).width;
+    // Short names share the Dining Commons size; long names shrink before ellipsis.
+    const baseline = Math.max(min, Math.min(max, max * (available - 3) / width('Dining Commons')));
+    const size = Math.max(min, Math.min(baseline, max * (available - 3) / width(locationTitle.textContent)));
+    locationTitle.style.fontSize = `${size}px`;
+  }
+  new ResizeObserver(fitLocationTitle).observe(locationPicker.closest('.add-meal-location-picker'));
+  document.fonts.ready.then(fitLocationTitle);
+
+  function syncMealSelection() {
+    const count = [...selectedFoods.keys()].filter((food) => originalSelections.get(food)?.key !== foodLogKey(food)).length;
+    const removing = [...originalSelections].some(([food, original]) => !selectedFoods.has(food) || original.key !== foodLogKey(food));
+    selectionCount.textContent = `${count} New Selected`;
+    selectionDone.disabled = count === 0 && !removing;
+    selectionDone.setAttribute('aria-label', `Confirm ${count} newly selected ${count === 1 ? 'item' : 'items'}`);
+  }
+
+  function includeAddedSelections() {
+    if (!selectingFoods) return;
+    foods.forEach((food) => {
+      if (food.added <= 0 || originalSelections.has(food) || !isFocusedIngredient(food)) return;
+      originalSelections.set(food, { date: selectedDate, key: foodLogKey(food) });
+      selectedFoods.set(food, selectedDate);
+    });
+    syncMealSelection();
+  }
+
+  function setSelectionMode(enabled, moveFocus = true) {
+    selectingFoods = enabled;
+    selectedFoods.clear();
+    originalSelections.clear();
+    includeAddedSelections();
+    closeLocationMenu();
+    closeMealMenu();
+    mealSheet.classList.toggle('is-selecting', enabled);
+    selectionButton.hidden = enabled;
+    selectionButton.setAttribute('aria-pressed', String(enabled));
+    selectionCount.hidden = !enabled;
+    selectionDone.hidden = !enabled;
+    locationPicker.closest('.add-meal-location-picker').hidden = enabled;
+    mealSheet.setAttribute('aria-labelledby', enabled ? 'add-meal-selected-count' : 'add-meal-title');
+    mealCloseButton.setAttribute('aria-label', enabled ? 'Cancel selection' : 'Close meal menu');
+    syncMealSelection();
+    foods.forEach((food) => {
+      const button = list.querySelector(`[data-food-id="${food.id}"] .food-add`);
+      if (button) syncFoodAddButton(button, food);
+    });
+    if (moveFocus) {
+      const target = enabled ? list.querySelector('.food-add:not(:disabled)') || mealCloseButton : selectionButton;
+      target.focus({ preventScroll: true });
+    }
+  }
+
+  selectionButton.addEventListener('click', () => {
+    if (mealSheet.open && !closingMealSheet) setSelectionMode(true);
+  });
+  selectionDone.addEventListener('click', () => {
+    if (!selectingFoods || selectionDone.disabled || closingMealSheet) return;
+    for (const [food, date] of selectedFoods) {
+      if (originalSelections.get(food)?.key === foodLogKey(food)) continue;
+      document.dispatchEvent(new CustomEvent('nutrition:mealpicked', { detail: {
+        date, key: foodLogKey(food), quantity: food.quantity,
+        food: { name: food.name, image: food.image, meal: food.meal, category: food.category, serving: food.serving, nutrition: food.nutrition, ingredientGroup: foodIngredientGroup(food) },
+      } }));
+    }
+    for (const [food, { date, key }] of originalSelections) {
+      if (selectedFoods.has(food) && key === foodLogKey(food)) continue;
+      window.nutritionDraft?.remove(date, key);
+      if (window.nutritionTrack?.getQuantity(date, key)) {
+        document.dispatchEvent(new CustomEvent('nutrition:logchange', { detail: {
+          date, key, quantity: 0, food: { name: food.name, meal: food.meal },
+        } }));
+      }
+    }
+    selectionConfirmed = true;
+    closeMealSheet();
+  });
 
   function closeLocationMenu(restoreFocus = false) {
     locationMenu.hidden = true;
@@ -312,10 +418,12 @@
     const location = selectedLocation;
     const commons = location === 'Dining Commons';
     locationTitle.textContent = location;
+    fitLocationTitle();
     locationOptions.forEach((option) => option.setAttribute('aria-checked', String(option.dataset.location === location)));
     menuSection.hidden = !commons;
     locationEmpty.hidden = commons;
     locationEmpty.textContent = commons ? '' : `No menu items available for ${location} yet.`;
+    selectionButton.disabled = !commons;
     search.placeholder = commons ? 'Search dining menu or food' : `Search ${location}`;
     search.setAttribute('aria-label', `Search ${location}`);
     menuContent.scrollTop = 0;
@@ -326,6 +434,7 @@
   document.addEventListener('nutrition:openmeal', (event) => {
     const option = mealOptions.find((item) => item.dataset.meal === event.detail.meal);
     if (!option || mealSheet.open || closingMealSheet) return;
+    selectionConfirmed = false;
     mealSheetTrigger = event.detail.trigger;
     pageTitleBeforeSheet = document.title;
     sheetElements.forEach(({ element }) => mealSheet.append(element));
@@ -342,6 +451,17 @@
     syncBackToTop();
     mealSheetTrigger.setAttribute('aria-expanded', 'true');
     locationPicker.focus({ preventScroll: true });
+    if (event.detail.ingredientGroup) {
+      ingredientFocus = { ...event.detail.ingredientGroup, meal: event.detail.meal };
+      mealSheet.classList.add('is-ingredient-focus');
+      setSelectionMode(true, false);
+      filterFoods();
+      const section = list.querySelector('.is-focused-ingredients');
+      if (section) {
+        section.scrollIntoView({ block: 'start', behavior: 'instant' });
+        section.querySelector('.food-add')?.focus({ preventScroll: true });
+      }
+    }
   });
 
   async function closeMealSheet() {
@@ -356,12 +476,22 @@
     }
     mealSheet.close();
   }
-  mealSheet.querySelector('.add-meal-close').addEventListener('click', closeMealSheet);
+  mealCloseButton.addEventListener('click', () => {
+    if (closingMealSheet) return;
+    if (ingredientFocus) closeMealSheet();
+    else if (selectingFoods) setSelectionMode(false);
+    else closeMealSheet();
+  });
   mealSheet.addEventListener('cancel', (event) => {
     event.preventDefault();
-    closeMealSheet();
+    if (ingredientFocus) closeMealSheet();
+    else if (selectingFoods) setSelectionMode(false);
+    else closeMealSheet();
   });
   mealSheet.addEventListener('close', () => {
+    ingredientFocus = undefined;
+    mealSheet.classList.remove('is-ingredient-focus');
+    menuContent.querySelector('.menu-header').inert = false;
     closeLocationMenu();
     locationEmpty.remove();
     mealPickerPosition.after(mealPicker);
@@ -373,6 +503,7 @@
     menuContent.hidden = currentPage !== 'menu';
     mealSheet.classList.remove('is-closing');
     closingMealSheet = false;
+    setSelectionMode(false, false);
     updateFoods();
     filterFoods();
     document.title = currentPage === 'menu' ? `${selectedMeal} Menu · Nutrition`
@@ -380,7 +511,10 @@
     syncBackToTop();
     mealSheetTrigger?.setAttribute('aria-expanded', 'false');
     if (mealSheetTrigger?.closest('dialog')?.open) mealSheetTrigger.focus({ preventScroll: true });
-    document.dispatchEvent(new CustomEvent('nutrition:mealpickerclose'));
+    document.dispatchEvent(new CustomEvent('nutrition:mealpickerclose', {
+      detail: { review: selectionConfirmed, meal: selectedMeal, date: selectedDate },
+    }));
+    selectionConfirmed = false;
   });
   window.addEventListener('hashchange', () => {
     if (mealSheet.open) mealSheet.close();
@@ -411,12 +545,14 @@
             foodState.set(key, { ...details, ...photo, meal, category: entry.category || details.category, diets: entry.diets || [], meats: entry.meats || [], station: stationId, serving: entry.serving, nutrition: window.nutritionFacts?.records[nutritionId], source: menu.stationSources?.[stationId] || menu.source, quantity: 1, added: 0 });
           }
           const food = foodState.get(key);
-          if (window.nutritionTrack) food.added = mealSheet.open ? 0 : window.nutritionTrack.getQuantity(selectedDate, foodLogKey(food));
+          food.added = (window.nutritionTrack?.getQuantity(selectedDate, foodLogKey(food)) || 0)
+            + (window.nutritionDraft?.getQuantity(selectedDate, foodLogKey(food)) || 0);
           food.id = foods.length;
           foods.push(food);
         });
       }
     }
+    includeAddedSelections();
     const availableMeats = new Set(foods.flatMap((food) => food.meats).filter((meat) => menuFilters.diet !== 'vegan' && (menuFilters.diet !== 'halal' || meat !== 'pork')));
     menuFilters.meats = menuFilters.meats.filter((meat) => meat === 'any-meat' ? menuFilters.diet === 'any' && availableMeats.size > 0 : availableMeats.has(meat));
     syncFilterButton();
@@ -442,7 +578,8 @@
       const available = (value) => value !== null && value !== undefined && String(value).trim() !== '' && !/^[-–—]$/.test(String(value).trim());
       const nutrientRows = facts.nutrients.filter(([name]) => name !== 'Calories').map(([name, value, unit]) => {
         const label = name.replace(/\s+\((?:g|mg|IU|RE)\)$/, '');
-        const amount = available(value) ? `${value}${unit ? ` ${unit}` : ''}` : 'Unavailable';
+        const displayValue = String(value).trim().replace(/^(\d+(?:\.\d+)?)\+$/, '$1');
+        const amount = available(value) ? `${displayValue}${unit ? ` ${unit}` : ''}` : 'Unavailable';
         return `<tr><th scope="row">${escapeHtml(label)}</th><td>${escapeHtml(amount)}</td></tr>`;
       }).join('');
       const placeholder = facts.calories === 0 && /chef.?s special/i.test(facts.name);
@@ -528,16 +665,23 @@
   }
 
   function syncFoodAddButton(button, food) {
-    const added = food.added > 0;
+    const selected = selectingFoods && selectedFoods.has(food);
+    const existing = selected && originalSelections.get(food)?.key === foodLogKey(food);
+    const added = selectingFoods ? selected : food.added > 0;
+    const amount = selected ? food.added || food.quantity : food.added;
     const quantity = button.closest('.food-controls').querySelector('.food-quantity');
     quantity.classList.toggle('has-added', added);
-    quantity.querySelector('.food-quantity-value').textContent = added ? food.added : food.quantity;
+    quantity.classList.toggle('is-existing', existing);
+    quantity.querySelector('.food-quantity-value').textContent = added ? amount : food.quantity;
     button.classList.toggle('has-added', added);
+    button.classList.toggle('is-existing', existing);
     button.setAttribute('aria-pressed', String(added));
-    button.setAttribute('aria-label', added
-      ? `Remove ${food.name}, ${foodAmountLabel(food, food.added)} saved`
+    button.disabled = false;
+    button.setAttribute('aria-label', selectingFoods
+      ? `${selected ? 'Deselect' : 'Select'} ${food.name}`
+      : added ? `Remove ${food.name}, ${foodAmountLabel(food, food.added)} added`
       : `Add ${food.name}`);
-    if (added) {
+    if (added || selectingFoods) {
       button.removeAttribute('aria-haspopup');
       button.removeAttribute('aria-controls');
     } else {
@@ -733,6 +877,7 @@
   }
 
   function matchesFoodFilters(food) {
+    if (ingredientFocus && isFocusedIngredient(food)) return true;
     const matchesItems = !menuFilters.items.length
       || (menuFilters.items.includes('favourited') && favourites.has(food.sourceName || food.name))
       || (menuFilters.items.includes('added') && food.added > 0);
@@ -748,12 +893,12 @@
     const groups = [];
     const sections = visibleMeals().flatMap((meal) => stationsByMeal[meal].map((item) => ({ ...item, meal })));
     sections.forEach((item) => {
-      if (station !== 'all' && station !== item.id) return;
+      if (!ingredientFocus && station !== 'all' && station !== item.id) return;
       const stationFoods = foods.filter((food) => food.station === item.id && food.meal === item.meal);
       if (!stationFoods.length) return;
       const choices = stationFoods.filter(isIngredient);
       let builder = choices.length ? ingredientBuilder(item.id, stationFoods) : null;
-      if (builder && ((builder.base && !matchesDietaryFilter(builder.base))
+      if (!ingredientFocus && builder && ((builder.base && !matchesDietaryFilter(builder.base))
         || (builder.bases && !builder.bases.some(matchesDietaryFilter)))) builder = null;
       const dishes = stationFoods.filter((food) => (!builder || !isIngredient(food)) && food !== builder?.base && matchesFoodFilters(food) && matches(food));
       const builderMatches = builder && (builder.name.toLocaleLowerCase().includes(query) || builder.base?.sourceName.toLocaleLowerCase().includes(query));
@@ -788,6 +933,8 @@
       if (ingredients.length) {
         const section = document.createElement('section');
         section.className = 'menu-ingredients';
+        section.dataset.ingredientStation = item.id;
+        section.dataset.ingredientMeal = item.meal;
         if (builder.base) section.dataset.builderFoodId = builder.base.id;
         const title = document.createElement('h4');
         title.id = `${sectionId}-ingredients`;
@@ -801,6 +948,24 @@
       groups.push(group);
     });
     list.replaceChildren(...groups);
+    if (ingredientFocus) {
+      menuContent.querySelector('.menu-header').inert = true;
+      for (const group of groups) {
+        const section = group.querySelector('.menu-ingredients');
+        const focused = section?.dataset.ingredientStation === ingredientFocus.station
+          && section?.dataset.ingredientMeal === ingredientFocus.meal;
+        group.classList.toggle('is-unfocused-ingredients', !focused);
+        group.inert = !focused;
+        if (focused) {
+          section.classList.add('is-focused-ingredients');
+          group.querySelector('.menu-station-content').hidden = false;
+          group.querySelector('.menu-station-heading').inert = true;
+          for (const sibling of section.parentElement.children) {
+            if (sibling !== section) { sibling.inert = true; sibling.classList.add('is-unfocused-ingredients'); }
+          }
+        }
+      }
+    }
     syncBackToTop();
     empty.hidden = count > 0;
     if (!count) {
@@ -900,6 +1065,7 @@
     }
     const row = button.closest('.menu-food');
     const food = foods[Number(row.dataset.foodId)];
+    if (!isFocusedIngredient(food)) return;
     if (action === 'nutrition') {
       openNutrition(food, button);
     } else if (action === 'edit') {
@@ -917,18 +1083,30 @@
       quantityInput.select();
     } else if (action === 'add') {
       if (closingMealSheet) return;
-      if (!mealSheet.open && food.added > 0) {
-        document.dispatchEvent(new CustomEvent('nutrition:logchange', { detail: {
-          date: selectedDate, key: foodLogKey(food), quantity: 0,
-          food: { name: food.name, meal: food.meal },
-        } }));
+      if (selectingFoods && mealSheet.open) {
+        if (selectedFoods.has(food)) selectedFoods.delete(food);
+        else selectedFoods.set(food, selectedDate);
+        syncFoodAddButton(button, food);
+        syncMealSelection();
+        return;
+      }
+      if (food.added > 0) {
+        const key = foodLogKey(food);
+        const pending = window.nutritionDraft?.getQuantity(selectedDate, key) || 0;
+        if (pending) window.nutritionDraft.remove(selectedDate, key);
+        if (!pending || window.nutritionTrack?.getQuantity(selectedDate, key)) {
+          document.dispatchEvent(new CustomEvent('nutrition:logchange', { detail: {
+            date: selectedDate, key, quantity: 0,
+            food: { name: food.name, meal: food.meal },
+          } }));
+        }
         setMenuNotice(`${food.name} removed.`);
         if (!button.isConnected) (list.querySelector('.food-add') || search).focus({ preventScroll: true });
         return;
       }
       document.dispatchEvent(new CustomEvent('nutrition:mealpicked', { detail: {
         date: selectedDate, key: foodLogKey(food), quantity: food.quantity,
-        food: { name: food.name, image: food.image, meal: food.meal, category: food.category, serving: food.serving, nutrition: food.nutrition },
+        food: { name: food.name, image: food.image, meal: food.meal, category: food.category, serving: food.serving, nutrition: food.nutrition, ingredientGroup: foodIngredientGroup(food) },
       } }));
       if (mealSheet.open) closeMealSheet();
     }
@@ -1072,10 +1250,24 @@
 
   document.addEventListener('nutrition:logchange', (event) => {
     const { date, key, quantity } = event.detail;
-    if (date !== selectedDate || mealSheet.open) return;
+    if (date !== selectedDate) return;
     foods.forEach((food) => {
       if (foodLogKey(food) !== key) return;
-      food.added = quantity;
+      food.added = quantity + (window.nutritionDraft?.getQuantity(date, key) || 0);
+      const button = list.querySelector(`[data-food-id="${food.id}"] .food-add`);
+      if (button) syncFoodAddButton(button, food);
+    });
+    if (menuFilters.items.includes('added')) filterFoods();
+  });
+
+  document.addEventListener('nutrition:draftchange', (event) => {
+    const { date, key, quantity } = event.detail;
+    // Opening the picker refreshes pending selections. Keep the outgoing row
+    // unchanged while a new selection transitions into the review tray.
+    if (date !== selectedDate || (mealSheet.open && quantity > 0)) return;
+    foods.forEach((food) => {
+      if (foodLogKey(food) !== key) return;
+      food.added = (window.nutritionTrack?.getQuantity(date, key) || 0) + quantity;
       const button = list.querySelector(`[data-food-id="${food.id}"] .food-add`);
       if (button) syncFoodAddButton(button, food);
     });

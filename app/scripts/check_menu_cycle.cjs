@@ -39,7 +39,7 @@ function checkNutrition(meal, requestedDate, resolved) {
 }
 
 for (const meal of ['Breakfast', 'Lunch', 'Dinner']) {
-  assert.equal(Object.keys(menus[meal].days).length, 50);
+  assert.equal(Object.keys(menus[meal].days).length, 52);
   assert.equal(cycle.templates[meal].length, 28);
   assert.equal(cycle.templates[meal].filter(Boolean).length, 27);
   assert.equal(cycle.templates[meal][27], null);
@@ -52,7 +52,7 @@ for (const meal of ['Breakfast', 'Lunch', 'Dinner']) {
   for (const date of Object.keys(menus[meal].days)) checkNutrition(meal, date, resolve(meal, date));
   for (const date of cycle.unpublishedDates) assert.equal(resolve(meal, date).menu, null);
   for (let phase = 0; phase < 28; phase++) {
-    const date = advance('2026-11-23', phase);
+    const date = advance('2026-12-21', phase);
     const current = resolve(meal, date);
     const next = resolve(meal, advance(date, 28));
     const afterNext = resolve(meal, advance(date, 56));
@@ -76,6 +76,37 @@ for (const meal of ['Breakfast', 'Lunch', 'Dinner']) {
 assert.equal(resolve('Unknown', '2026-11-23').menu, null);
 for (const date of ['invalid', '2026-02-30', '2026-13-01', null]) assert.equal(resolve('Dinner', date).menu, null);
 const grillNames = (date) => resolve('Dinner', date).menu.stations['grill-house'].map((entry) => menus.Dinner.catalog[entry.food].sourceName);
+for (const [date, historicalDate] of [['2026-11-26', '2026-10-29'], ['2026-11-27', '2026-10-30']]) {
+  for (const meal of ['Breakfast', 'Lunch', 'Dinner']) {
+    const actual = resolve(meal, date);
+    assert.equal(actual.projected, false);
+    assert.equal(actual.menu.sourceDate, date);
+    assert.ok(actual.menu.source.endsWith(`/${date}/${meal.toLowerCase()}`));
+    checkNutrition(meal, date, actual);
+    if (meal === 'Breakfast') continue;
+    const historical = resolve(meal, historicalDate);
+    const station = 'spoons-and-ladles';
+    assert.equal(actual.menu.stations[station].length, 2);
+    assert.equal(asJson(actual.menu.stations[station]), asJson(historical.menu.stations[station]));
+    assert.equal(actual.menu.stationSourceDates[station], historicalDate);
+    assert.equal(actual.menu.stationSources[station], historical.menu.source);
+    const projected = resolve(meal, advance(date, 28));
+    assert.equal(projected.projected, true);
+    assert.equal(projected.menu.stationSourceDates[station], historicalDate);
+    assert.equal(projected.menu.stationSources[station], historical.menu.source);
+    checkNutrition(meal, advance(date, 28), projected);
+  }
+}
+for (const [date, meal, name, fat] of [
+  ['2026-11-26', 'Lunch', 'Beef Vegetable Stew', '1'],
+  ['2026-11-27', 'Breakfast', 'Egg and Cheddar English Muffin', '4+'],
+  ['2026-11-27', 'Dinner', 'Cheesy Street Corn Flat Bread', '11'],
+]) {
+  const menu = resolve(meal, date).menu;
+  const entry = Object.values(menu.stations).flat().find((entry) => menus[meal].catalog[entry.food].sourceName === name);
+  const record = facts.records[entry.nutritionId];
+  assert.equal(record.nutrients.find(([name]) => name === 'Saturated Fat + Trans Fat (g)')[1], fat);
+}
 assert.ok(grillNames('2026-10-15').includes('Beef Burger on WW Bun'));
 assert.ok(grillNames('2026-11-12').includes('Beef Burrito'));
 assert.ok(grillNames('2026-12-10').includes('Beef Burger on WW Bun'));
