@@ -18,6 +18,12 @@ new MutationObserver(syncModalFrame).observe(document.body, {
 });
 window.addEventListener('load', syncModalFrame);
 window.addEventListener('resize', syncModalFrame);
+// Views can change while the dialog stays open. Preserve each view's original
+// frame geometry; footer alignment must not extend Added Meals under system bars.
+new MutationObserver(syncModalFrame).observe(document.querySelector('#add-tray'), {
+  attributes: true,
+  attributeFilter: ['class'],
+});
 
 let activeOptionsButton = optionsButton;
 const sidebar = document.querySelector('#app-sidebar');

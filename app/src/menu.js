@@ -500,6 +500,10 @@
     closeLocationMenu();
     closeMealMenu();
     setMenuNotice();
+    // Prepare the tray underneath before the outgoing menu reveals it.
+    document.dispatchEvent(new CustomEvent('nutrition:mealpickerclosing', {
+      detail: { review: selectionConfirmed, meal: drinkMenu ? 'All' : selectedMeal, date: selectedDate, kind: drinkMenu ? 'drink' : undefined },
+    }));
     mealSheet.classList.add('is-closing');
     if (!reducedMotion.matches) {
       await Promise.all(mealSheet.getAnimations().map((animation) => animation.finished.catch(() => {})));

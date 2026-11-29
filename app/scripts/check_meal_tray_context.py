@@ -16,7 +16,25 @@ async def main():
             await page.add_init_script("localStorage.setItem('nutrition-track-v1', '{}')")
             await page.goto((ROOT / 'app/index.html').as_uri())
             await page.locator('.add-button').click()
+            options_height = (await page.locator('#add-tray').bounding_box())['height']
             await page.locator('[data-add-type="meal"]').click()
+            chooser_height = (await page.locator('#add-tray').bounding_box())['height']
+            assert abs(chooser_height - options_height) < 1
+            # Browsing without adding returns to meal choices, including Escape.
+            for meal in ('Breakfast', 'Lunch', 'Dinner'):
+                for close_with_escape in (False, True):
+                    await page.locator(f'[data-add-meal="{meal}"]').click()
+                    if close_with_escape:
+                        await page.keyboard.press('Escape')
+                    else:
+                        await page.locator('.add-meal-close').click()
+                    await expect(page.locator('#add-meal-dialog')).not_to_be_visible()
+                    await expect(page.locator('[data-add-meal="Breakfast"]')).to_be_visible()
+                    await expect(page.locator('[data-add-meal="Lunch"]')).to_be_visible()
+                    await expect(page.locator('[data-add-meal="Dinner"]')).to_be_visible()
+                    await expect(page.locator('#add-tray-review')).not_to_be_visible()
+                    await expect(page.locator('#add-tray-types')).not_to_be_visible()
+                    assert abs((await page.locator('#add-tray').bounding_box())['height'] - chooser_height) < 1
             await page.locator('[data-add-meal="Lunch"]').click()
             soup = page.locator('.menu-food').filter(has=page.locator('.food-name', has_text='Cream of Mushroom Soup'))
             await soup.locator('.food-add').click()

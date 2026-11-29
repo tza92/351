@@ -24,6 +24,11 @@ async def main():
             card = tray.locator('.add-tray-ingredient-group')
             await expect(card.locator('h3')).to_have_text('Omelette')
             await expect(card.locator('.add-tray-item')).to_have_count(1)
+            # One direct action: no redundant More disclosure above the pill.
+            footer = card.locator('.add-tray-ingredient-actions')
+            await expect(footer.locator('button')).to_have_count(1)
+            await expect(footer.locator('button')).to_have_text('Add Ingredient')
+            assert await footer.locator('use').get_attribute('href') == '#plus'
             # An earlier station filter must not hide the requested ingredient group.
             await tray.locator('.add-tray-more').click()
             await page.locator('.station-chip[data-station="rise-and-dine"]').click()

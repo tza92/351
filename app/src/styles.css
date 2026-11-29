@@ -1101,13 +1101,22 @@ button:disabled {
 /* Add tray */
 
 .add-tray {
+  /* Standalone foods and combo groups use the same surface in this tray. */
+  --add-tray-card-surface: var(--panel);
+  --add-tray-footer-space: max(24px, env(safe-area-inset-bottom));
+  /* All tray views share the ORIGINAL Add options opening height as their floor.
+     Keep Add Meal and See Added at least this tall, even with little content.
+     Do not replace this baseline with content sizing or a viewport percentage;
+     only a viewport too short to fit it may reduce the minimum. */
+  --add-tray-min-height: calc(308px + max(24px, env(safe-area-inset-bottom)));
   position: fixed;
   inset: auto 0 0;
   width: min(100%, 480px);
   max-width: 100%;
+  min-height: min(var(--add-tray-min-height), calc(100dvh - 24px));
   max-height: calc(100dvh - 24px);
   margin: 0 auto;
-  padding: 20px 20px max(24px, env(safe-area-inset-bottom));
+  padding: 20px 20px var(--add-tray-footer-space);
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 0;
@@ -1161,20 +1170,31 @@ button:disabled {
 .add-tray.is-selecting .add-tray-title-control { flex: 1; }
 .add-tray.is-selecting .add-tray-close { margin-left: 0; }
 
+.add-tray.is-choosing-meal[open] { display: flex; flex-direction: column; height: min(var(--add-tray-min-height), calc(100dvh - 24px)); }
+.add-tray.is-choosing-meal .add-tray-heading { flex-shrink: 0; }
+.add-tray.is-choosing-meal #add-tray-meals { flex: 1; }
+
 #add-tray-review:not([hidden]) { display: flex; flex-direction: column; min-height: 204px; }
 .add-tray-items { display: grid; gap: 12px; margin-bottom: 20px; }
 .add-tray-empty { color: var(--muted); font-size: 16px; line-height: 22px; }
-.add-tray.is-review:not(.is-quick-add) { min-height: min(var(--review-min-height, 0px), calc(100dvh - 24px)); }
+.add-tray.is-review:not(.is-quick-add) { min-height: min(max(var(--add-tray-min-height), var(--review-min-height, 0px)), calc(100dvh - 24px)); }
 .add-tray.is-added[open] { display: flex; flex-direction: column; overflow: hidden; }
 .add-tray.is-added .add-tray-heading { flex-shrink: 0; }
 .add-tray-title-control { position: relative; min-width: 0; }
 .add-tray.is-added-meals .add-tray-title-control { flex: 1; }
+.add-tray.is-added-meals { height: var(--quick-add-height, auto); max-height: min(86dvh, 800px); }
+.add-tray.is-added-meals #add-tray-added-items { flex: 1; grid-auto-rows: max-content; align-content: start; }
+/* Center Select inside its footer with equal space above and below the pill.
+   Keep the tray's bottom anchor and shared opening-height minimum unchanged. */
+.add-tray.is-added-meals #add-tray-added { gap: var(--add-tray-footer-space); }
+.add-tray.is-added-meals .add-tray-added-cancel { background: var(--panel); }
 .add-tray-title-control .add-tray-added-filter { gap: 4px; width: fit-content; max-width: 100%; min-width: 0; min-height: 36px; font: inherit; cursor: pointer; }
 #add-tray-title-label { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .add-tray-title-chevron { flex-shrink: 0; }
 .add-tray-title-control .meal-picker-menu { max-width: calc(100vw - 84px); }
 #add-tray-added:not([hidden]) { display: flex; flex: 1; flex-direction: column; min-height: 0; gap: 12px; }
-#add-tray-added-items:not([hidden]) { display: grid; gap: 12px; min-height: 0; margin: 0; overflow-y: auto; overscroll-behavior: contain; }
+#add-tray-added-items:not([hidden]) { display: grid; gap: 12px; min-height: 0; margin: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+#add-tray-added-items::-webkit-scrollbar { display: none; }
 #add-tray-added-items:has(> .add-tray-empty) { flex: 1; place-items: center; text-align: center; }
 .add-tray-added-cancel { flex-shrink: 0; width: 100%; margin-top: auto; }
 .add-tray.is-review:not(.is-quick-add)[open] { display: flex; flex-direction: column; overflow: hidden; }
@@ -1205,7 +1225,7 @@ button:disabled {
 .add-tray.is-quick-add .add-tray-other h3 { flex-shrink: 0; }
 .add-tray.is-quick-add .add-tray-other-items { flex: none; min-height: 0; align-content: start; overflow: visible; }
 .add-tray.is-quick-add :is(.add-tray-items, .add-tray-other-items)::-webkit-scrollbar { display: none; }
-.add-tray-item { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 20px; background: var(--panel); }
+.add-tray-item { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 20px; background: var(--add-tray-card-surface); }
 .add-tray-item img { flex-shrink: 0; width: 56px; height: 56px; border-radius: 12px; object-fit: cover; }
 .add-tray-item > div { flex: 1; min-width: 0; }
 .add-tray-item strong { font-size: 16px; line-height: 22px; }
@@ -1217,10 +1237,12 @@ button:disabled {
 .add-tray .add-tray-select-item::after { inset: 0; }
 .add-tray-actions .add-tray-more { width: 100%; background: var(--primary); color: var(--on-primary); }
 .add-tray-actions .add-tray-more .icon { color: inherit; }
-.add-tray-ingredient-group { display: grid; gap: 8px; padding: 12px; border-radius: 20px; background: color-mix(in srgb, var(--canvas) 60%, var(--panel)); }
-.add-tray .add-tray-ingredient-heading { margin: 0; color: var(--muted); font-size: 16px; font-weight: 600; line-height: 20px; }
-.add-tray-ingredient-items { display: grid; gap: 8px; }
-.add-tray-add-ingredient { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 36px; padding: 6px 12px; border-radius: 18px; background: var(--panel); color: var(--ink); font-size: 14px; font-weight: 550; cursor: pointer; }
+.add-tray-ingredient-group { display: grid; overflow: hidden; border-radius: 20px; background: var(--add-tray-card-surface); }
+.add-tray .add-tray-ingredient-heading { margin: 0; padding: 16px; color: var(--muted); font-size: 16px; font-weight: 600; line-height: 20px; }
+.add-tray-ingredient-items { display: grid; }
+.add-tray-ingredient-items > .add-tray-item { padding: 16px; border-top: 1px solid color-mix(in srgb, var(--line) 20%, transparent); border-radius: 0; background: transparent; }
+.add-tray-ingredient-actions { padding: 12px 16px; border-top: 1px solid color-mix(in srgb, var(--line) 20%, transparent); }
+.add-tray-add-ingredient { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 36px; padding: 6px 12px; border-radius: 18px; background: var(--icon-surface); color: var(--ink); font-size: 14px; font-weight: 550; cursor: pointer; }
 .add-tray-add-ingredient .icon { flex-shrink: 0; width: 20px; height: 20px; }
 .add-tray.is-review:has(.add-tray-ingredient-group) { height: auto; max-height: calc(100dvh - 24px); overflow: hidden; }
 .add-tray.is-review:has(.add-tray-ingredient-group) #add-tray-review { flex: 1 1 auto; min-height: 0; overflow: hidden; }
@@ -1484,7 +1506,14 @@ button:disabled {
 
 @media (prefers-reduced-motion: no-preference) {
   .add-meal-dialog[open] { animation: track-notes-in 240ms cubic-bezier(.2, 0, 0, 1); }
-  .add-meal-dialog.is-closing { animation: track-notes-out 180ms ease-in forwards; }
+  .add-meal-dialog[open]::backdrop { animation: add-meal-dim 240ms ease-out both; }
+  .add-meal-dialog.is-closing { animation: track-notes-out 220ms cubic-bezier(.4, 0, 1, 1) forwards; }
+  .add-meal-dialog.is-closing::backdrop { animation: add-meal-dim 220ms ease-in reverse both; }
+}
+
+@keyframes add-meal-dim {
+  from { background: #0000; }
+  to { background: #0009; }
 }
 
 .bottom-nav {
@@ -2233,13 +2262,14 @@ apple-keyboard { display: none; }
 
 .menu-ingredients {
   min-width: 0;
-  padding: 12px;
+  overflow: hidden;
   border-radius: 20px;
-  background: color-mix(in srgb, var(--canvas) 60%, var(--panel));
+  background: var(--secondary-panel);
 }
 
 .menu-ingredients-heading {
-  margin: 0 0 8px;
+  margin: 0;
+  padding: 16px;
   color: var(--muted);
   font-size: 16px;
   font-weight: 600;
@@ -2276,6 +2306,17 @@ apple-keyboard { display: none; }
 
 .menu-station-content > .menu-food-list .menu-food {
   background: var(--secondary-panel);
+}
+
+.menu-ingredients > .menu-food-list {
+  gap: 0;
+}
+
+.menu-ingredients .menu-food {
+  padding: 16px 12px 16px 16px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 20%, transparent);
+  border-radius: 0;
+  background: transparent;
 }
 
 .food-info {
@@ -2540,6 +2581,15 @@ apple-keyboard { display: none; }
 
 .menu-back-to-top:focus-visible {
   outline-color: var(--ink);
+}
+
+/* Keep the white glyph above the button's fading interaction overlay and
+   on its own layer while the menu behind it scrolls. */
+.add-meal-dialog .menu-back-to-top svg {
+  position: relative;
+  z-index: 1;
+  stroke: var(--on-primary);
+  transform: translateZ(0);
 }
 
 .has-menu-notice .menu-back-to-top {

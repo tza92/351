@@ -62,10 +62,14 @@ assert.ok('sheetSurface' in screen.dataset);
 assert.equal(properties.get('--sheet-surface'), sheet.styles.backgroundColor);
 assert.equal(properties.get('--modal-backdrop'), sheet.backdrop);
 
-// Only the quick-add review extends underneath the home indicator.
+// Quick-add retains its overlay; Added Meals keeps the original frame boundary.
 dialogs = [{ ...sheet, id: 'add-tray', classList: { contains: (name) => name === 'is-quick-add' } }];
 app.syncModalFrame();
 assert.ok(classes.has('quick-add-open'));
+
+dialogs = [{ ...sheet, id: 'add-tray', classList: { contains: (name) => name === 'is-added-meals' } }];
+app.syncModalFrame();
+assert.equal(classes.has('quick-add-open'), false);
 dialogs = [{ ...sheet, id: 'add-tray', classList: { contains: () => false } }];
 app.syncModalFrame();
 assert.equal(classes.has('quick-add-open'), false);

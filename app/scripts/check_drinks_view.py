@@ -18,6 +18,11 @@ async def main():
             await page.locator('[data-add-type="drink"]').click()
             sheet = page.locator('#add-meal-dialog')
             await expect(sheet).to_be_visible()
+            # Closing an untouched picker must not create an empty review.
+            await sheet.locator('.add-meal-close').click()
+            await expect(page.locator('#add-tray-types')).to_be_visible()
+            await expect(page.locator('#add-tray-review')).not_to_be_visible()
+            await page.locator('[data-add-type="drink"]').click()
             await expect(sheet.locator('.meal-picker-label')).to_have_text('All Drinks')
             groups = sheet.locator('.menu-food-group')
             await expect(groups.first.locator('.menu-station-toggle')).to_have_text('Drink Station')
