@@ -11,8 +11,7 @@ function syncModalFrame() {
     bottomSurface = `color-mix(in srgb, ${bottomSurface} 46.6667%, black)`;
   }
   const backdrop = modal ? getComputedStyle(modal, '::backdrop').backgroundColor : null;
-  const overlayBottom = modal?.id === 'add-tray'
-    && (modal.classList.contains('is-quick-add') || modal.classList.contains('is-selecting-review'));
+  const overlayBottom = modal?.id === 'add-tray' && modal.classList.contains('is-quick-add');
   window.parent.postMessage({ type: 'app-modal-state', open: Boolean(modal), bottomSurface, backdrop, overlayBottom }, origin);
 }
 
@@ -24,7 +23,8 @@ new MutationObserver(syncModalFrame).observe(document.body, {
 window.addEventListener('load', syncModalFrame);
 window.addEventListener('resize', syncModalFrame);
 // Views can change while the dialog stays open. Preserve each view's original
-// frame geometry; footer alignment must not extend Added Meals under system bars.
+// frame geometry, including when selection hides the review footer. Only Quick
+// Add extends under the home indicator; selecting items must not resize a tray.
 new MutationObserver(syncModalFrame).observe(document.querySelector('#add-tray'), {
   attributes: true,
   attributeFilter: ['class'],

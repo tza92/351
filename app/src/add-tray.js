@@ -804,7 +804,8 @@
         }
       });
       notifyDraft(removedDraft);
-      animateAddedModeChange(() => showReview());
+      if (removedDraft.length && !reviewEntries().length) showMeals(true);
+      else animateAddedModeChange(() => showReview());
       return;
     }
     if (!selectingAdded || !selectedAdded.size || saving || closing) return;
@@ -1352,7 +1353,20 @@
   });
   const pullHandle = tray.querySelector('.add-tray-pull-handle');
   let trayPull;
+  let pullReturnAnimation;
   let suppressPullClick = false;
+  function returnTrayPull() {
+    const offset = trayPullOffset;
+    trayPullOffset = 0;
+    tray.style.removeProperty('transform');
+    pullReturnAnimation?.cancel();
+    if (offset && tray.open && !closing && !reducedMotion.matches) {
+      pullReturnAnimation = tray.animate([
+        { transform: `translateY(${offset}px)` },
+        { transform: 'translateY(0)' },
+      ], { duration: 260, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+    }
+  }
   pullHandle.addEventListener('click', (event) => {
     if (!suppressPullClick || event.detail === 0) closeButton.click();
     suppressPullClick = false;
@@ -1363,26 +1377,48 @@
     cancelAnimationFrame(scrollMomentum);
     cancelAnimationFrame(openingFrame);
     tray.getAnimations().forEach((animation) => animation.cancel());
-    trayPull = { id: event.pointerId, y: event.clientY, offset: trayPullOffset };
+    trayPullOffset = 0;
+    tray.style.removeProperty('transform');
+    trayPull = {
+      id: event.pointerId, y: event.clientY, lastY: event.clientY,
+      time: event.timeStamp, velocity: 0,
+      threshold: Math.min(96, Math.max(48, tray.offsetHeight * .25)),
+    };
     suppressPullClick = false;
     pullHandle.setPointerCapture(event.pointerId);
   });
   pullHandle.addEventListener('pointermove', (event) => {
     if (trayPull?.id !== event.pointerId) return;
     event.stopPropagation();
-    const distance = Math.max(0, trayPull.offset + event.clientY - trayPull.y);
+    const distance = Math.max(0, event.clientY - trayPull.y);
+    const elapsed = Math.max(1, event.timeStamp - trayPull.time);
+    trayPull.velocity = (event.clientY - trayPull.lastY) / elapsed;
+    trayPull.lastY = event.clientY;
+    trayPull.time = event.timeStamp;
     if (Math.abs(event.clientY - trayPull.y) > 6) suppressPullClick = true;
-    trayPullOffset = distance;
-    tray.style.transform = `translateY(${distance}px)`;
+    // A little resistance keeps the sheet anchored until the release commits it.
+    trayPullOffset = distance * .8;
+    tray.style.transform = `translateY(${trayPullOffset}px)`;
   });
   pullHandle.addEventListener('pointerup', (event) => {
     if (trayPull?.id !== event.pointerId) return;
     event.stopPropagation();
+    const distance = Math.max(0, event.clientY - trayPull.y);
+    const velocity = event.timeStamp - trayPull.time < 100 ? trayPull.velocity : 0;
+    const dismiss = distance >= trayPull.threshold || (distance >= 16 && velocity >= .6);
     trayPull = undefined;
-    if (trayPullOffset >= tray.offsetHeight - 24) closeButton.click();
+    if (dismiss) {
+      suppressPullClick = true;
+      closeButton.click();
+    }
+    // Selection mode or the unsaved-items prompt may keep the tray open.
+    if (!closing) returnTrayPull();
   });
   function cancelTrayPull() {
+    if (!trayPull) return;
     trayPull = undefined;
+    suppressPullClick = true;
+    returnTrayPull();
   }
   pullHandle.addEventListener('pointercancel', cancelTrayPull);
   pullHandle.addEventListener('lostpointercapture', cancelTrayPull);

@@ -126,6 +126,35 @@ async def main():
                 await expect(tray.locator('.add-tray-more')).to_be_visible()
                 await tray.get_by_role('button', name='Remove Pending onion', exact=True).click()
                 await expect(tray).not_to_be_visible()
+                # Removing the last pending item in a batch returns to meal choices,
+                # even with saved items here and a pending draft for another meal.
+                await page.locator('.add-button').click()
+                await page.evaluate('''() => {
+                    const date = document.querySelector('.app').dataset.selectedDate;
+                    for (const meal of ['Lunch', 'Breakfast']) {
+                        document.dispatchEvent(new CustomEvent('nutrition:mealpicked', {
+                            detail: { date, key: `last-${meal}`, quantity: 1, kind: 'meal',
+                                food: { name: `Last ${meal}`, meal, serving: '1 serving' } }
+                        }));
+                    }
+                }''')
+                button = tray.get_by_role('button', name='Remove Last Breakfast', exact=True)
+                await button.dispatch_event('pointerdown', {'button': 0, 'isPrimary': True, 'pointerId': 1})
+                await expect(count).to_have_text('1 Selected')
+                await tray.dispatch_event('pointerup', {'pointerId': 1})
+                await confirm.click()
+                await expect(tray).to_be_visible()
+                await expect(tray.locator('#add-tray-meals')).to_be_visible()
+                await expect(count).to_have_text('Add Meal')
+                await expect(tray.locator('#add-tray-review')).not_to_be_visible()
+                await expect(confirm).not_to_be_visible()
+                assert 'is-review-anchored' not in (await tray.get_attribute('class')).split()
+                assert await quantities() == [0, 0, 0, 1, 1]
+                assert await page.evaluate('''() => {
+                    const date = document.querySelector('.app').dataset.selectedDate;
+                    return nutritionDraft.getQuantity(date, 'last-Breakfast') === 0
+                        && nutritionDraft.getQuantity(date, 'last-Lunch') === 1;
+                }''')
                 assert not errors, errors
                 print(f'PASS {width}px {"touch" if touch else "mouse"}: hold once, cancel, Escape, zero selected, mixed batch removal, quick tap')
                 await session.detach()
