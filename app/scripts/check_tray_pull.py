@@ -29,6 +29,7 @@ async def main():
                     for i in range(1, steps + 1):
                         await page.mouse.move(x, y + distance * i / steps)
                         await page.wait_for_timeout(pause)
+                        assert await page.evaluate('getSelection().toString()') == '', 'Tray dragging selected text'
                     await page.mouse.up()
                     await page.wait_for_timeout(320)
 

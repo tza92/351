@@ -1145,6 +1145,12 @@ button:disabled {
 
 /* Add tray */
 
+.add-tray,
+.calendar-modal {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .add-tray {
   /* Standalone foods and combo groups use the same surface in this tray. */
   --add-tray-card-surface: var(--panel);
@@ -1890,8 +1896,8 @@ apple-keyboard { display: none; }
   margin-bottom: 20px;
 }
 
-.menu-content.is-vending .menu-calendar-toggle,
-.menu-content.is-vending .menu-date { display: none; }
+.menu-content.is-static-menu .menu-calendar-toggle,
+.menu-content.is-static-menu .menu-date { display: none; }
 .menu-content.is-vending #menu-title .meal-picker-toggle:disabled { color: inherit; opacity: 1; cursor: default; }
 .add-meal-dialog .menu-content.is-vending > section > .meal-picker { display: none; }
 

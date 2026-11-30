@@ -34,6 +34,10 @@ async def main():
                     await option.press('Enter')
                     await expect(page.locator('.menu-foods .menu-food')).to_have_count(34)
                     await expect(main_picker).to_be_enabled()
+                elif source == 'Starbucks':
+                    await option.click()
+                    await expect(page.locator('.menu-foods .menu-food')).to_have_count(651)
+                    await expect(page.locator('.add-meal-location-empty')).not_to_be_visible()
                 else:
                     await option.click()
                     await expect(page.locator('.add-meal-location-empty')).to_have_text(f'No menu items available for {source} yet.')
