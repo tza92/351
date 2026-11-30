@@ -1355,6 +1355,37 @@
   let trayPull;
   let pullReturnAnimation;
   let suppressPullClick = false;
+  function beginTrayPull(id, y, time) {
+    cancelAnimationFrame(scrollMomentum);
+    cancelAnimationFrame(openingFrame);
+    tray.getAnimations().forEach((animation) => animation.cancel());
+    trayPullOffset = 0;
+    tray.style.removeProperty('transform');
+    trayPull = {
+      id, y, lastY: y, time, velocity: 0,
+      threshold: Math.min(96, Math.max(48, tray.offsetHeight * .25)),
+    };
+  }
+  function moveTrayPull(y, time) {
+    const distance = Math.max(0, y - trayPull.y);
+    trayPull.velocity = (y - trayPull.lastY) / Math.max(1, time - trayPull.time);
+    trayPull.lastY = y;
+    trayPull.time = time;
+    trayPullOffset = distance * .8;
+    tray.style.transform = `translateY(${trayPullOffset}px)`;
+  }
+  function finishTrayPull(y, time) {
+    const distance = Math.max(0, y - trayPull.y);
+    const velocity = time - trayPull.time < 100 ? trayPull.velocity : 0;
+    const dismiss = distance >= trayPull.threshold || (distance >= 16 && velocity >= .6);
+    trayPull = undefined;
+    if (dismiss) {
+      suppressPullClick = true;
+      closeButton.click();
+    }
+    // Selection mode or the unsaved-items prompt may keep the tray open.
+    if (!closing) returnTrayPull();
+  }
   function returnTrayPull() {
     const offset = trayPullOffset;
     trayPullOffset = 0;
@@ -1374,45 +1405,20 @@
   pullHandle.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || !event.isPrimary || closing || saving) return;
     event.stopPropagation();
-    cancelAnimationFrame(scrollMomentum);
-    cancelAnimationFrame(openingFrame);
-    tray.getAnimations().forEach((animation) => animation.cancel());
-    trayPullOffset = 0;
-    tray.style.removeProperty('transform');
-    trayPull = {
-      id: event.pointerId, y: event.clientY, lastY: event.clientY,
-      time: event.timeStamp, velocity: 0,
-      threshold: Math.min(96, Math.max(48, tray.offsetHeight * .25)),
-    };
+    beginTrayPull(event.pointerId, event.clientY, event.timeStamp);
     suppressPullClick = false;
     pullHandle.setPointerCapture(event.pointerId);
   });
   pullHandle.addEventListener('pointermove', (event) => {
     if (trayPull?.id !== event.pointerId) return;
     event.stopPropagation();
-    const distance = Math.max(0, event.clientY - trayPull.y);
-    const elapsed = Math.max(1, event.timeStamp - trayPull.time);
-    trayPull.velocity = (event.clientY - trayPull.lastY) / elapsed;
-    trayPull.lastY = event.clientY;
-    trayPull.time = event.timeStamp;
     if (Math.abs(event.clientY - trayPull.y) > 6) suppressPullClick = true;
-    // A little resistance keeps the sheet anchored until the release commits it.
-    trayPullOffset = distance * .8;
-    tray.style.transform = `translateY(${trayPullOffset}px)`;
+    moveTrayPull(event.clientY, event.timeStamp);
   });
   pullHandle.addEventListener('pointerup', (event) => {
     if (trayPull?.id !== event.pointerId) return;
     event.stopPropagation();
-    const distance = Math.max(0, event.clientY - trayPull.y);
-    const velocity = event.timeStamp - trayPull.time < 100 ? trayPull.velocity : 0;
-    const dismiss = distance >= trayPull.threshold || (distance >= 16 && velocity >= .6);
-    trayPull = undefined;
-    if (dismiss) {
-      suppressPullClick = true;
-      closeButton.click();
-    }
-    // Selection mode or the unsaved-items prompt may keep the tray open.
-    if (!closing) returnTrayPull();
+    finishTrayPull(event.clientY, event.timeStamp);
   });
   function cancelTrayPull() {
     if (!trayPull) return;
@@ -1422,10 +1428,93 @@
   }
   pullHandle.addEventListener('pointercancel', cancelTrayPull);
   pullHandle.addEventListener('lostpointercapture', cancelTrayPull);
-  // The lip owns this gesture; the content keeps its existing scroll/resize behavior.
+  // The handle pulls directly, without the content's scroll handoff.
   ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach((type) => {
     pullHandle.addEventListener(type, (event) => event.stopPropagation(), { passive: true });
   });
+
+  let contentPull;
+  let suppressContentClickUntil = 0;
+  function startContentPull(target, id, x, y, time) {
+    suppressContentClickUntil = 0;
+    if (!tray.open || closing || saving || target === tray || target.closest(
+      '.add-tray-pull-handle, input, textarea, select, [contenteditable="true"]',
+    )) return;
+    const scroller = trayScrollContent();
+    if (scroller?.contains(target) && x >= scroller.getBoundingClientRect().left + scroller.clientWidth) return;
+    contentPull = { id, x, y, time, active: false };
+  }
+  function moveContentPull(event, x, y) {
+    if (!contentPull) return;
+    if (!contentPull.active) {
+      const dx = x - contentPull.x;
+      const dy = y - contentPull.y;
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+        contentPull = undefined;
+        return;
+      }
+      if ((trayScrollContent()?.scrollTop || 0) > 1 || dy < 0) {
+        // The existing scroll handler owns the gesture until the list reaches its top.
+        contentPull.y = y;
+        contentPull.time = event.timeStamp;
+        return;
+      }
+      if (dy < 8 || dy < Math.abs(dx)) return;
+      contentPull.active = true;
+      mouseDrag = undefined;
+      endTouch();
+      touchVelocity = 0;
+      cancelReviewHold();
+      beginTrayPull(contentPull.id, contentPull.y, contentPull.time);
+      if (event.type === 'pointermove') tray.setPointerCapture(contentPull.id);
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    moveTrayPull(y, event.timeStamp);
+  }
+  function endContentPull(event, y, cancelled = false) {
+    const pull = contentPull;
+    contentPull = undefined;
+    if (!pull?.active) return;
+    event.stopImmediatePropagation();
+    suppressContentClickUntil = performance.now() + 400;
+    if (cancelled) cancelTrayPull();
+    else finishTrayPull(y, event.timeStamp);
+    if (event.type.startsWith('pointer') && tray.hasPointerCapture(pull.id)) tray.releasePointerCapture(pull.id);
+  }
+  tray.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button === 0 && event.isPrimary) {
+      startContentPull(event.target, event.pointerId, event.clientX, event.clientY, event.timeStamp);
+    }
+  }, true);
+  tray.addEventListener('pointermove', (event) => {
+    if (event.pointerId === contentPull?.id) moveContentPull(event, event.clientX, event.clientY);
+  }, true);
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((type) => tray.addEventListener(type, (event) => {
+    if (event.pointerId === contentPull?.id) endContentPull(event, event.clientY, type !== 'pointerup');
+  }, true));
+  tray.addEventListener('touchstart', (event) => {
+    if (event.touches.length !== 1) {
+      endContentPull(event, 0, true);
+      return;
+    }
+    const touch = event.touches[0];
+    startContentPull(event.target, touch.identifier, touch.clientX, touch.clientY, event.timeStamp);
+  }, { capture: true, passive: true });
+  tray.addEventListener('touchmove', (event) => {
+    const touch = [...event.touches].find((touch) => touch.identifier === contentPull?.id);
+    if (touch) moveContentPull(event, touch.clientX, touch.clientY);
+  }, { capture: true, passive: false });
+  ['touchend', 'touchcancel'].forEach((type) => tray.addEventListener(type, (event) => {
+    const touch = [...event.changedTouches].find((touch) => touch.identifier === contentPull?.id);
+    if (touch) endContentPull(event, touch.clientY, type === 'touchcancel');
+  }, true));
+  tray.addEventListener('click', (event) => {
+    if (event.detail && performance.now() < suppressContentClickUntil) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
 
   tray.querySelector('.add-tray-close').addEventListener('click', () => {
     if (selectingReview) cancelReviewSelection();

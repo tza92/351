@@ -154,7 +154,10 @@
     grid.replaceChildren(rows);
   }
 
+  let calendarDismissAnimation;
   function closeCalendar(restoreFocus = false) {
+    calendarDismissAnimation?.cancel();
+    calendarDismissAnimation = undefined;
     closeFilter();
     pendingDate = new Date(selected);
     appliedFilter = savedFilter;
@@ -262,6 +265,7 @@
   let calendarPull = null;
   let suppressPullClick = false;
   pullHandle.addEventListener('click', (event) => {
+    if (calendarDismissAnimation) return;
     if (!suppressPullClick || event.detail === 0) {
       dismissWithoutTray = true;
       closeCalendar();
@@ -269,7 +273,7 @@
     suppressPullClick = false;
   });
   pullHandle.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || !event.isPrimary) return;
+    if (event.button !== 0 || !event.isPrimary || calendarDismissAnimation) return;
     suppressPullClick = false;
     calendarPull = { id: event.pointerId, y: event.clientY };
     calendarModal.getAnimations().forEach((animation) => animation.cancel());
@@ -285,11 +289,18 @@
     if (calendarPull?.id !== event.pointerId) return;
     const distance = event.clientY - calendarPull.y;
     calendarPull = null;
-    calendarModal.style.removeProperty('transform');
     if (distance > 48) {
       dismissWithoutTray = true;
-      closeCalendar();
-    }
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) closeCalendar();
+      else {
+        // Keep the dialog and its content mounted until it slides out from the release position.
+        calendarDismissAnimation = calendarModal.animate([
+          { transform: `translateY(${distance}px)` },
+          { transform: 'translateY(100%)' },
+        ], { duration: 160, easing: 'ease-in', fill: 'forwards' });
+        calendarDismissAnimation.onfinish = () => closeCalendar();
+      }
+    } else calendarModal.style.removeProperty('transform');
   });
   pullHandle.addEventListener('pointercancel', () => {
     calendarPull = null;
