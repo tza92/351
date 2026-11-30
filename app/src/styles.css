@@ -2237,7 +2237,7 @@ apple-keyboard { display: none; }
   /* Offset the menu scroll container's 16px top padding. */
   top: -16px;
   background: var(--canvas);
-  font-size: calc(20px + 2px * var(--heading-bar-progress, 0));
+  font-size: 20px;
   line-height: calc(24px + 4px * var(--heading-bar-progress, 0));
 }
 
@@ -2308,7 +2308,7 @@ apple-keyboard { display: none; }
   top: 16px;
   left: var(--header-inset);
   right: 112px;
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 600;
   line-height: 28px;
   pointer-events: none;
@@ -2385,8 +2385,8 @@ apple-keyboard { display: none; }
   place-items: center;
   width: 38px;
   height: 38px;
-  border-radius: 50%;
-  background: var(--icon-surface);
+  border-radius: 12px;
+  background: transparent;
   visibility: hidden;
   opacity: var(--heading-bar-progress, 0);
 }
@@ -2578,14 +2578,14 @@ apple-keyboard { display: none; }
   display: flex;
   align-items: center;
   /* The add circle is inset 4px inside its click target. */
-  gap: 4px;
+  gap: 6px;
 }
 
 .food-quantity {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
   height: 56px;
   padding: 0 10px;
