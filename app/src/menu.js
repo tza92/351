@@ -8,6 +8,18 @@
   const selectionButton = mealSheet.querySelector('.add-meal-select');
   const selectionDone = mealSheet.querySelector('.add-meal-selection-done');
   const selectionCount = mealSheet.querySelector('.add-meal-selected-count');
+  const menuSelection = document.createElement('div');
+  menuSelection.className = 'menu-selection';
+  menuSelection.hidden = true;
+  menuSelection.setAttribute('role', 'group');
+  menuSelection.setAttribute('aria-label', 'Item selection');
+  menuSelection.innerHTML = `<div class="menu-selection-bar"><span class="menu-selection-count" role="status" aria-live="polite" aria-atomic="true">0 New Selected</span><button class="menu-selection-cancel track-notes-close" type="button" aria-label="Cancel selection"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button><button class="menu-selection-done track-notes-close" type="button" aria-label="Add selected items" disabled><svg class="icon" aria-hidden="true"><use href="#check"/></svg></button></div>`;
+  // Reuse the tray's close artwork; its icon is an inline path rather than a symbol.
+  menuSelection.querySelector('.menu-selection-cancel').replaceChildren(mealSheet.querySelector('.add-meal-close svg').cloneNode(true));
+  menuContent.prepend(menuSelection);
+  const menuSelectionCount = menuSelection.querySelector('.menu-selection-count');
+  const menuSelectionDone = menuSelection.querySelector('.menu-selection-done');
+  const menuSelectionCancel = menuSelection.querySelector('.menu-selection-cancel');
   const mealCloseButton = mealSheet.querySelector('.add-meal-close');
   const search = document.querySelector('#menu-search');
   const list = document.querySelector('.menu-foods');
@@ -193,8 +205,20 @@
   });
 
   function syncBackToTop() {
-    menuContent.classList.toggle('has-scrolled-station-tabs', currentPage === 'menu' && !mealSheet.open
-      && stationPicker.getBoundingClientRect().bottom <= menuContent.getBoundingClientRect().top);
+    const stationHeadingProgress = currentPage === 'menu' && !mealSheet.open && station !== 'all'
+      ? Math.min(1, Math.max(0, (menuContent.getBoundingClientRect().top - stationPicker.getBoundingClientRect().bottom) / 44))
+      : 0;
+    menuContent.style.setProperty('--station-heading-progress', stationHeadingProgress);
+    menuContent.classList.toggle('has-scrolled-station-tabs', stationHeadingProgress > 0);
+    const menuTop = menuContent.getBoundingClientRect().top;
+    menuContent.querySelectorAll('.menu-station-heading').forEach((heading) => {
+      const progress = currentPage === 'menu' && !mealSheet.open
+        ? heading.classList.contains('is-selected-station') ? stationHeadingProgress
+          : Math.min(1, Math.max(0, (menuTop - heading.parentElement.getBoundingClientRect().top) / 44))
+        : 0;
+      heading.style.setProperty('--heading-bar-progress', progress);
+      heading.classList.toggle('has-top-bar', progress > 0);
+    });
     const visible = (currentPage === 'menu' || mealSheet.open) && menuContent.scrollTop > 160;
     const covered = app.classList.contains('has-menu-notice');
     if ((!visible || covered) && document.activeElement === backToTop && currentPage === 'menu') {
@@ -228,6 +252,7 @@
 
   function showPage(page, focus = false) {
     if (page === currentPage) return;
+    if (selectingFoods && !mealSheet.open) setSelectionMode(false, false);
     const animate = currentPage !== undefined && !reducedMotion.matches;
     cancelPageAnimations();
     closeMealMenu();
@@ -324,8 +349,11 @@
     const count = [...selectedFoods.keys()].filter((food) => originalSelections.get(food)?.key !== foodLogKey(food)).length;
     const removing = [...originalSelections].some(([food, original]) => !selectedFoods.has(food) || original.key !== foodLogKey(food));
     selectionCount.textContent = `${count} New Selected`;
+    menuSelectionCount.textContent = selectionCount.textContent;
     selectionDone.disabled = count === 0 && !removing;
     selectionDone.setAttribute('aria-label', `Confirm ${count} newly selected ${count === 1 ? 'item' : 'items'}`);
+    menuSelectionDone.disabled = selectionDone.disabled;
+    menuSelectionDone.setAttribute('aria-label', selectionDone.getAttribute('aria-label'));
   }
 
   function includeAddedSelections() {
@@ -339,6 +367,12 @@
   }
 
   function setSelectionMode(enabled, moveFocus = true) {
+    const wasMenuSelecting = menuContent.classList.contains('is-selecting');
+    const previousStationTitle = enabled && !mealSheet.open && !wasMenuSelecting
+      ? [...list.querySelectorAll('.menu-station-toggle')].find((toggle) => {
+        const bounds = toggle.getBoundingClientRect();
+        return bounds.top <= 1 && bounds.bottom > 0 && getComputedStyle(toggle).visibility === 'visible';
+      })?.querySelector('span').textContent : undefined;
     selectingFoods = enabled;
     selectedFoods.clear();
     originalSelections.clear();
@@ -346,6 +380,28 @@
     closeLocationMenu();
     closeMealMenu();
     mealSheet.classList.toggle('is-selecting', enabled);
+    menuContent.classList.toggle('is-selecting', enabled && !mealSheet.open);
+    menuSelection.hidden = !enabled || mealSheet.open;
+    const menuSelecting = enabled && !mealSheet.open;
+    menuContent.querySelector('.menu-header > .title-row').inert = menuSelecting;
+    if (menuSelecting && !wasMenuSelecting && !reducedMotion.matches) {
+      const bar = menuSelection.querySelector('.menu-selection-bar');
+      const fade = { duration: 180, easing: 'ease-out' };
+      if (previousStationTitle) {
+        const previous = document.createElement('span');
+        previous.className = 'menu-selection-previous-title';
+        previous.textContent = previousStationTitle;
+        previous.setAttribute('aria-hidden', 'true');
+        bar.append(previous);
+        previous.animate([{ opacity: 1 }, { opacity: 0 }], fade).finished
+          .then(() => previous.remove(), () => previous.remove());
+        [menuSelectionCount, menuSelectionDone, menuSelectionCancel].forEach((element) => {
+          element.animate([{ opacity: 0 }, { opacity: getComputedStyle(element).opacity }], fade);
+        });
+      } else {
+        bar.animate([{ opacity: 0 }, { opacity: 1 }], fade);
+      }
+    }
     selectionButton.hidden = enabled;
     selectionButton.setAttribute('aria-pressed', String(enabled));
     selectionCount.hidden = !enabled;
@@ -359,13 +415,22 @@
       if (button) syncFoodAddButton(button, food);
     });
     if (moveFocus) {
-      const target = enabled ? list.querySelector('.food-add:not(:disabled)') || mealCloseButton : selectionButton;
+      const target = enabled ? list.querySelector('.food-add:not(:disabled)') || mealCloseButton
+        : mealSheet.open ? selectionButton : list.querySelector('.food-add') || search;
       target.focus({ preventScroll: true });
     }
   }
 
   selectionButton.addEventListener('click', () => {
     if (mealSheet.open && !closingMealSheet) setSelectionMode(true);
+  });
+  menuSelectionCancel.addEventListener('click', () => setSelectionMode(false));
+  menuSelectionDone.addEventListener('click', () => selectionDone.click());
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && selectingFoods && !mealSheet.open && !document.querySelector('dialog[open]')) {
+      event.preventDefault();
+      setSelectionMode(false);
+    }
   });
   selectionDone.addEventListener('click', () => {
     if (!selectingFoods || selectionDone.disabled || closingMealSheet) return;
@@ -386,8 +451,12 @@
         } }));
       }
     }
-    selectionConfirmed = true;
-    closeMealSheet();
+    if (mealSheet.open) {
+      selectionConfirmed = true;
+      closeMealSheet();
+    } else {
+      setSelectionMode(false, false);
+    }
   });
 
   function closeLocationMenu(restoreFocus = false) {
@@ -481,6 +550,7 @@
     const snack = event.detail.kind === 'snack' || event.detail.meal === 'Snack';
     const option = mealOptions.find((item) => item.dataset.meal === (snack ? selectedMeal : event.detail.meal));
     if (!option || mealSheet.open || closingMealSheet) return;
+    if (selectingFoods) setSelectionMode(false, false);
     menuBeforeSheet = { location: selectedLocation, station };
     selectedLocation = snack ? 'Vending Machines' : 'Dining Commons';
     drinkMenu = event.detail.kind === 'drink';
@@ -497,7 +567,7 @@
     mealSheet.showModal();
     option.click();
     selectedLocation = snack ? 'Vending Machines' : 'Dining Commons';
-    station = 'all';
+    station = event.detail.station || 'all';
     menuContent.append(locationEmpty);
     updateSheetLocation();
     renderStations();
@@ -507,6 +577,7 @@
     syncBackToTop();
     mealSheetTrigger.setAttribute('aria-expanded', 'true');
     locationPicker.focus({ preventScroll: true });
+    if (event.detail.selectItems) setSelectionMode(true);
     if (event.detail.ingredientGroup) {
       ingredientFocus = { ...event.detail.ingredientGroup, meal: event.detail.meal };
       mealSheet.classList.add('is-ingredient-focus');
@@ -1030,6 +1101,15 @@
       toggle.setAttribute('aria-controls', `${sectionId}-content`);
       toggle.innerHTML = `<span>${!vending && selectedMeal === 'All' && !(drinkMenu && item.id === 'drink-station') ? `${item.meal} · ` : ''}${escapeHtml(item.name)}</span>${icon('expand-more')}`;
       heading.append(toggle);
+      const select = document.createElement('button');
+      select.className = 'menu-station-select';
+      select.type = 'button';
+      select.dataset.action = 'select-station';
+      select.dataset.stationId = item.id;
+      select.dataset.meal = item.meal;
+      select.setAttribute('aria-label', `Select items from ${item.name}`);
+      select.innerHTML = icon('select-items');
+      heading.append(select);
       group.setAttribute('aria-labelledby', heading.id);
       group.append(heading);
       const content = document.createElement('div');
@@ -1170,14 +1250,14 @@
     heldFoodButton = undefined;
     const button = event.target.closest('.food-add');
     if (!button || button.disabled || event.button !== 0 || !event.isPrimary
-      || !mealSheet.open || closingMealSheet || selectingFoods) return;
+      || (!mealSheet.open && currentPage !== 'menu') || closingMealSheet || selectingFoods) return;
     const food = foods[Number(button.closest('.menu-food').dataset.foodId)];
     if (food.added > 0 || !isFocusedIngredient(food)) return;
     foodHold = {
       id: event.pointerId, x: event.clientX, y: event.clientY,
       timer: setTimeout(() => {
         cancelFoodHold();
-        if (!mealSheet.open || closingMealSheet || selectingFoods || !button.isConnected) return;
+        if ((!mealSheet.open && currentPage !== 'menu') || closingMealSheet || selectingFoods || !button.isConnected) return;
         setSelectionMode(true, false);
         button.click();
         heldFoodButton = button;
@@ -1203,6 +1283,10 @@
       return;
     }
     const action = button.dataset.action;
+    if (action === 'select-station') {
+      setSelectionMode(true);
+      return;
+    }
     if (action === 'toggle-station') {
       const expanded = button.getAttribute('aria-expanded') !== 'true';
       const key = `${button.dataset.meal}:${button.dataset.stationId}`;
@@ -1238,7 +1322,7 @@
       quantityInput.select();
     } else if (action === 'add') {
       if (closingMealSheet) return;
-      if (selectingFoods && mealSheet.open) {
+      if (selectingFoods) {
         if (selectedFoods.has(food)) selectedFoods.delete(food);
         else selectedFoods.set(food, selectedDate);
         syncFoodAddButton(button, food);

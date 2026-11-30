@@ -397,7 +397,12 @@
   });
 
   function syncScrollHeader() {
-    const distance = Math.max(1, parseFloat(getComputedStyle(app).getPropertyValue('--top-header-height')) - 60);
+    const headerHeight = parseFloat(getComputedStyle(app).getPropertyValue('--top-header-height'));
+    // A missing startup measurement must not become NaN in the CSS animation:
+    // that hides the week and reduces the title's computed font size to zero.
+    // Keep the CSS defaults until layout is ready, then retry on load/resize.
+    if (!Number.isFinite(headerHeight) || !Number.isFinite(dashboard.scrollTop)) return;
+    const distance = Math.max(1, headerHeight - 60);
     const offset = Math.max(0, Math.min(dashboard.scrollTop, distance));
     app.style.setProperty('--header-offset', `${offset}px`);
     app.style.setProperty('--header-progress', String(offset / distance));
@@ -412,6 +417,9 @@
     weekStrip.setAttribute('aria-hidden', String(hidden));
   }
   dashboard.addEventListener('scroll', syncScrollHeader, { passive: true });
+  window.addEventListener('load', syncScrollHeader);
+  window.addEventListener('pageshow', syncScrollHeader);
+  window.addEventListener('resize', syncScrollHeader);
   renderWeek();
   syncScrollHeader();
 })();
