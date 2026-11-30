@@ -79,7 +79,7 @@
     return Array.from({ length: period === 'week' ? 7 : 1 }, (_, index) => dateKey(addDays(start, index)));
   }
 
-  const number = (value) => Number(value.toFixed(1)).toLocaleString('en-US');
+  const number = (value) => Number.isFinite(value) ? Number(value.toFixed(1)).toLocaleString('en-US') : '\u2014';
   function nutrient(food, name) {
     return Number(food.nutrition?.nutrients?.find((row) => row[0] === name)?.[1]) || 0;
   }
@@ -125,9 +125,9 @@
 
   function startAdd(kind, meal, trigger) {
     pendingLogKind = kind;
-    if (kind === 'drink') {
+    if (kind === 'drink' || kind === 'snack') {
       document.dispatchEvent(new CustomEvent('nutrition:openaddtray', {
-        detail: { meal: meal || 'All', kind, trigger: trigger || document.querySelector('.add-button') },
+        detail: { meal: kind === 'snack' ? 'Snack' : meal || 'All', kind, trigger: trigger || document.querySelector('.add-button') },
       }));
       return;
     }
@@ -356,7 +356,7 @@
     const total = entries.reduce((sum, entry) => {
       entry.macros.forEach((value, index) => { sum.macros[index] += value * entry.quantity; });
       sum.calories += entry.calories * entry.quantity;
-      sum.fibre += entry.fibre * entry.quantity;
+      sum.fibre = Number.isFinite(entry.fibre) ? sum.fibre + entry.fibre * entry.quantity : NaN;
       return sum;
     }, { macros: [0, 0, 0], calories: 0, fibre: 0 });
     const format = (date) => dateFormat.format(parseDate(date));
@@ -672,7 +672,7 @@
       kind: logKind,
       serving: food.serving, quantity: amount, ingredientGroup: food.ingredientGroup,
       macros: ['Total Carbohydrates (g)', 'Total Fat (g)', 'Protein (g)'].map((name) => nutrient(food, name)),
-      calories: Number(food.nutrition?.calories) || 0, fibre: nutrient(food, 'Dietary Fiber (g)'),
+      calories: Number(food.nutrition?.calories) || 0, fibre: food.nutrition?.referenceOnly ? nutrientValue(food, 'Dietary Fiber (g)') : nutrient(food, 'Dietary Fiber (g)'),
       nutrients: Object.fromEntries(trackedNutrients.map(([, name]) => [name, nutrientValue(food, name)])) });
     persist();
     render();

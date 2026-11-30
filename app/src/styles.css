@@ -1799,6 +1799,12 @@ apple-keyboard { display: none; }
   margin-bottom: 20px;
 }
 
+.menu-content.is-vending .menu-calendar-toggle,
+.menu-content.is-vending .menu-date,
+.menu-content.is-vending #menu-title .title-chevron { display: none; }
+.menu-content.is-vending #menu-title .meal-picker-toggle:disabled { color: inherit; opacity: 1; cursor: default; }
+.add-meal-dialog .menu-content.is-vending > section > .meal-picker { display: none; }
+
 .menu-header h1 {
   margin: 0;
   font-size: clamp(24px, 7.8vw, 32px);
@@ -2223,6 +2229,32 @@ apple-keyboard { display: none; }
   font-size: 18px;
   font-weight: 600;
   line-height: 24px;
+}
+
+.app > .menu-content .menu-station-heading {
+  position: sticky;
+  z-index: 2;
+  /* Offset the menu scroll container's 16px top padding. */
+  top: -16px;
+  background: var(--canvas);
+}
+
+.app > .menu-content .menu-station-heading.is-selected-station {
+  height: 0;
+  visibility: hidden;
+}
+
+.app > .menu-content.has-scrolled-station-tabs .menu-station-heading.is-selected-station {
+  visibility: visible;
+}
+
+.app > .menu-content .is-selected-station > .menu-station-toggle {
+  width: 100%;
+  background: var(--canvas);
+}
+
+.app > .menu-content .is-selected-station + .menu-station-content {
+  margin-top: 0;
 }
 
 .menu-station-toggle {

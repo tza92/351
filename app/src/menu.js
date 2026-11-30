@@ -77,14 +77,17 @@
   }
 
   function syncMealHeading() {
-    const label = `${selectedMeal} ${drinkMenu ? 'Drinks' : 'Menu'}`;
+    const vending = selectedLocation === 'Vending Machines';
+    const label = vending ? 'Vending Menu' : `${selectedMeal} ${drinkMenu ? 'Drinks' : 'Menu'}`;
+    mealToggle.disabled = vending;
     document.querySelector('.meal-picker-label').textContent = label;
     mealOptions.forEach((option) => option.setAttribute('aria-checked', String(option.dataset.meal === selectedMeal)));
-    list.setAttribute('aria-label', `${selectedMeal} ${drinkMenu ? 'drinks' : 'foods'}`);
+    list.setAttribute('aria-label', vending ? 'Snack Machine snacks and candy' : `${selectedMeal} ${drinkMenu ? 'drinks' : 'foods'}`);
     document.title = `${label} · Nutrition`;
   }
 
   function availableStations() {
+    if (selectedLocation === 'Vending Machines') return window.nutritionVending.machines;
     if (!drinkMenu) return stationsByMeal[selectedMeal];
     const stations = stationsByMeal[selectedMeal].filter((item) => item.id !== 'drink-station'
       && visibleMeals().some((meal) => {
@@ -190,6 +193,8 @@
   });
 
   function syncBackToTop() {
+    menuContent.classList.toggle('has-scrolled-station-tabs', currentPage === 'menu' && !mealSheet.open
+      && stationPicker.getBoundingClientRect().bottom <= menuContent.getBoundingClientRect().top);
     const visible = (currentPage === 'menu' || mealSheet.open) && menuContent.scrollTop > 160;
     const covered = app.classList.contains('has-menu-notice');
     if ((!visible || covered) && document.activeElement === backToTop && currentPage === 'menu') {
@@ -214,6 +219,7 @@
   }
 
   menuContent.addEventListener('scroll', syncBackToTop, { passive: true });
+  window.addEventListener('resize', syncBackToTop);
   backToTop.addEventListener('click', () => {
     (mealSheet.open ? mealSheet.querySelector('.add-meal-location') : document.querySelector('#menu-title')).focus({ preventScroll: true });
     menuContent.scrollTo({ top: 0, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
@@ -237,7 +243,7 @@
       updateFoods();
       filterFoods();
     }
-    document.title = menu ? `${selectedMeal} Menu · Nutrition` : 'Today · Nutrition';
+    document.title = menu ? selectedLocation === 'Vending Machines' ? 'Vending Machines · Nutrition' : `${selectedMeal} Menu · Nutrition` : 'Today · Nutrition';
     if (track) document.title = 'Track · Nutrition';
     document.querySelectorAll('[data-page]').forEach((button) => {
       const active = button.dataset.page === page;
@@ -282,6 +288,7 @@
   const locationMenu = mealSheet.querySelector('#add-meal-location-menu');
   const locationOptions = [...locationMenu.querySelectorAll('[data-location]')];
   let selectedLocation = 'Dining Commons';
+  let menuBeforeSheet;
   let ingredientFocus;
 
   function foodIngredientGroup(food) {
@@ -366,6 +373,7 @@
       if (originalSelections.get(food)?.key === foodLogKey(food)) continue;
       document.dispatchEvent(new CustomEvent('nutrition:mealpicked', { detail: {
         date, key: foodLogKey(food), quantity: food.quantity,
+        ...(food.meal === 'Snack' ? { kind: 'snack' } : {}),
         food: { name: food.name, image: food.image, meal: food.meal, category: food.category, serving: food.serving, nutrition: food.nutrition, ingredientGroup: foodIngredientGroup(food) },
       } }));
     }
@@ -404,7 +412,14 @@
   });
   locationOptions.forEach((option) => option.addEventListener('click', () => {
     selectedLocation = option.dataset.location;
+    if (selectedLocation === 'Vending Machines') drinkMenu = false;
+    station = 'all';
+    search.value = '';
+    menuFilters = { diet: 'any', meats: [], items: [] };
     updateSheetLocation();
+    renderStations();
+    updateFoods();
+    filterFoods();
     closeLocationMenu(true);
   }));
   locationMenu.addEventListener('keydown', (event) => {
@@ -444,14 +459,18 @@
   function updateSheetLocation() {
     const location = selectedLocation;
     const commons = location === 'Dining Commons';
+    const vending = location === 'Vending Machines';
+    const available = commons || vending;
+    menuContent.classList.toggle('is-vending', vending);
+    syncMealHeading();
     locationTitle.textContent = location;
     fitLocationTitle();
     locationOptions.forEach((option) => option.setAttribute('aria-checked', String(option.dataset.location === location)));
-    menuSection.hidden = !commons;
-    locationEmpty.hidden = commons;
-    locationEmpty.textContent = commons ? '' : `No menu items available for ${location} yet.`;
-    selectionButton.disabled = !commons;
-    search.placeholder = commons ? drinkMenu ? 'Search drinks' : 'Search dining menu or food' : `Search ${location}`;
+    menuSection.hidden = !available;
+    locationEmpty.hidden = available;
+    locationEmpty.textContent = available ? '' : `No menu items available for ${location} yet.`;
+    selectionButton.disabled = !available;
+    search.placeholder = vending ? 'Search snacks and candy' : commons ? drinkMenu ? 'Search drinks' : 'Search dining menu or food' : `Search ${location}`;
     search.setAttribute('aria-label', `Search ${location}`);
     menuContent.scrollTop = 0;
     document.title = `${location} · Nutrition`;
@@ -459,8 +478,11 @@
   }
 
   document.addEventListener('nutrition:openmeal', (event) => {
-    const option = mealOptions.find((item) => item.dataset.meal === event.detail.meal);
+    const snack = event.detail.kind === 'snack' || event.detail.meal === 'Snack';
+    const option = mealOptions.find((item) => item.dataset.meal === (snack ? selectedMeal : event.detail.meal));
     if (!option || mealSheet.open || closingMealSheet) return;
+    menuBeforeSheet = { location: selectedLocation, station };
+    selectedLocation = snack ? 'Vending Machines' : 'Dining Commons';
     drinkMenu = event.detail.kind === 'drink';
     menuBeforeDrinks = drinkMenu ? { meal: selectedMeal, station } : undefined;
     if (drinkMenu) station = 'all';
@@ -474,9 +496,13 @@
     search.value = '';
     mealSheet.showModal();
     option.click();
-    selectedLocation = 'Dining Commons';
+    selectedLocation = snack ? 'Vending Machines' : 'Dining Commons';
+    station = 'all';
     menuContent.append(locationEmpty);
     updateSheetLocation();
+    renderStations();
+    updateFoods();
+    filterFoods();
     menuContent.scrollTop = 0;
     syncBackToTop();
     mealSheetTrigger.setAttribute('aria-expanded', 'true');
@@ -502,7 +528,7 @@
     setMenuNotice();
     // Prepare the tray underneath before the outgoing menu reveals it.
     document.dispatchEvent(new CustomEvent('nutrition:mealpickerclosing', {
-      detail: { review: selectionConfirmed, meal: drinkMenu ? 'All' : selectedMeal, date: selectedDate, kind: drinkMenu ? 'drink' : undefined },
+      detail: { review: selectionConfirmed, meal: selectedLocation === 'Vending Machines' ? 'Snack' : drinkMenu ? 'All' : selectedMeal, date: selectedDate, kind: selectedLocation === 'Vending Machines' ? 'snack' : drinkMenu ? 'drink' : undefined },
     }));
     mealSheet.classList.add('is-closing');
     if (!reducedMotion.matches) {
@@ -523,7 +549,10 @@
     else closeMealSheet();
   });
   mealSheet.addEventListener('close', () => {
-    const closingKind = drinkMenu ? 'drink' : undefined;
+    const closingKind = selectedLocation === 'Vending Machines' ? 'snack' : drinkMenu ? 'drink' : undefined;
+    selectedLocation = menuBeforeSheet?.location || 'Dining Commons';
+    station = menuBeforeSheet?.station || 'all';
+    menuBeforeSheet = undefined;
     drinkMenu = false;
     if (menuBeforeDrinks) {
       selectedMeal = menuBeforeDrinks.meal;
@@ -546,16 +575,17 @@
     mealSheet.classList.remove('is-closing');
     closingMealSheet = false;
     setSelectionMode(false, false);
+    updateSheetLocation();
     renderStations();
     updateFoods();
     filterFoods();
-    document.title = currentPage === 'menu' ? `${selectedMeal} Menu · Nutrition`
+    document.title = currentPage === 'menu' ? selectedLocation === 'Vending Machines' ? 'Vending Machines · Nutrition' : `${selectedMeal} Menu · Nutrition`
       : currentPage === 'track' ? 'Track · Nutrition' : pageTitleBeforeSheet;
     syncBackToTop();
     mealSheetTrigger?.setAttribute('aria-expanded', 'false');
     if (mealSheetTrigger?.closest('dialog')?.open) mealSheetTrigger.focus({ preventScroll: true });
     document.dispatchEvent(new CustomEvent('nutrition:mealpickerclose', {
-      detail: { review: selectionConfirmed, meal: closingKind ? 'All' : selectedMeal, date: selectedDate, kind: closingKind },
+      detail: { review: selectionConfirmed, meal: closingKind === 'snack' ? 'Snack' : closingKind ? 'All' : selectedMeal, date: selectedDate, kind: closingKind },
     }));
     selectionConfirmed = false;
   });
@@ -575,7 +605,19 @@
       ? selectedDate === app.dataset.today ? 'From Today’s Drinks' : 'From the Drinks Menu'
       : selectedDate === app.dataset.today ? 'From Today’s Menu' : 'From the Menu';
     foods = [];
-    for (const meal of visibleMeals()) {
+    if (selectedLocation === 'Vending Machines') {
+      sectionTitle.textContent = 'Snacks & Candy';
+      for (const product of window.nutritionVending.products) {
+        const key = `vending:${selectedDate}:${product.productId}`;
+        if (!foodState.has(key)) foodState.set(key, { ...product, quantity: 1, added: 0 });
+        const food = foodState.get(key);
+        food.added = (window.nutritionTrack?.getQuantity(selectedDate, foodLogKey(food)) || 0)
+          + (window.nutritionDraft?.getQuantity(selectedDate, foodLogKey(food)) || 0);
+        food.id = foods.length;
+        foods.push(food);
+      }
+    }
+    for (const meal of selectedLocation === 'Dining Commons' ? visibleMeals() : []) {
       const data = window.nutritionMenus[meal];
       const menu = window.resolveNutritionMenu(meal, selectedDate).menu;
       const stations = { ...menu?.stations };
@@ -624,24 +666,28 @@
     if (!facts) {
       content.innerHTML = '<p class="nutrition-note">Nutrition information is unavailable for this menu item.</p>';
     } else {
+      const vendingSnack = food.station === 'snack-machine';
       const available = (value) => value !== null && value !== undefined && String(value).trim() !== '' && !/^[-–—]$/.test(String(value).trim());
-      const nutrientRows = facts.nutrients.filter(([name]) => name !== 'Calories').map(([name, value, unit]) => {
+      const nutrientRows = facts.nutrients.filter(([name, value]) => name !== 'Calories' && (!vendingSnack || available(value))).map(([name, value, unit]) => {
         const label = name.replace(/\s+\((?:g|mg|IU|RE)\)$/, '');
         const displayValue = String(value).trim().replace(/^(\d+(?:\.\d+)?)\+$/, '$1');
         const amount = available(value) ? `${displayValue}${unit ? ` ${unit}` : ''}` : 'Unavailable';
         return `<tr><th scope="row">${escapeHtml(label)}</th><td>${escapeHtml(amount)}</td></tr>`;
       }).join('');
+      const servingLabel = facts.prototypePackage ? 'Per package' : 'Per published serving';
       const placeholder = facts.calories === 0 && /chef.?s special/i.test(facts.name);
       content.innerHTML = `
-        <section class="nutrition-label" aria-label="Nutrition facts per published serving">
+        <section class="nutrition-label" aria-label="Nutrition facts ${servingLabel.toLowerCase()}">
           <h3>Nutrition Facts</h3>
-          <p class="nutrition-per-serving">Per published serving</p>
-          <p class="nutrition-serving"><span>Serving size</span><strong>${escapeHtml(facts.portion)}</strong></p>
-          <p class="nutrition-calories"><strong>Calories</strong><span${available(facts.calories) ? '' : ' class="nutrition-unavailable"'}>${available(facts.calories) ? escapeHtml(facts.calories) : 'Unavailable'}</span></p>
-          <table class="nutrition-table"><caption class="sr-only">Nutrients per published serving</caption><tbody>${nutrientRows || '<tr><td>Nutrition information unavailable.</td></tr>'}</tbody></table>
+          <p class="nutrition-per-serving">${servingLabel}</p>
+          ${!vendingSnack || available(facts.portion) ? `<p class="nutrition-serving"><span>Serving size</span><strong>${escapeHtml(facts.portion)}</strong></p>` : ''}
+          ${!vendingSnack || available(facts.calories) ? `<p class="nutrition-calories"><strong>Calories</strong><span${available(facts.calories) ? '' : ' class="nutrition-unavailable"'}>${available(facts.calories) ? escapeHtml(facts.calories) : 'Unavailable'}</span></p>` : ''}
+          ${!vendingSnack || nutrientRows ? `<table class="nutrition-table"><caption class="sr-only">Nutrients ${servingLabel.toLowerCase()}</caption><tbody>${nutrientRows || '<tr><td>Nutrition information unavailable.</td></tr>'}</tbody></table>` : ''}
         </section>
         ${placeholder ? '<p class="nutrition-note">This is a generic menu entry. Its published zero values may be placeholders.</p>' : ''}
-        <section class="nutrition-ingredients"><h3>Ingredients</h3><p>${escapeHtml(facts.ingredients || 'Unavailable')}</p></section>
+        ${facts.referenceOnly && !facts.prototypePackage ? `<p class="nutrition-note">Reference serving · ${escapeHtml(facts.market)} label. Vending package size is unverified. Ingredients and allergens have not been verified.</p><p class="nutrition-note"><a href="${escapeHtml(facts.sourceUrl)}" target="_blank" rel="noopener noreferrer">View nutrition source</a></p>` : ''}
+        ${facts.prototypePackage ? `<p class="nutrition-note"><a href="${escapeHtml(facts.sourceUrl)}" target="_blank" rel="noopener noreferrer">View nutrition source</a></p>` : ''}
+        ${!vendingSnack || available(facts.ingredients) ? `<section class="nutrition-ingredients"><h3>Ingredients</h3><p>${escapeHtml(facts.ingredients || 'Unavailable')}</p></section>` : ''}
         ${facts.allergens.length ? `<section class="nutrition-allergens"><h3>Contains</h3><p>${escapeHtml(facts.allergens.join(', '))}</p></section>` : ''}`;
     }
     nutritionDialog.showModal();
@@ -942,7 +988,9 @@
     const matches = (food) => food.name.toLocaleLowerCase().includes(query);
     let count = 0;
     const groups = [];
-    const mealSections = visibleMeals().flatMap((meal) => stationsByMeal[meal].map((item) => ({ ...item, meal })));
+    const vending = selectedLocation === 'Vending Machines';
+    const mealSections = vending ? window.nutritionVending.machines.map((item) => ({ ...item, meal: 'Snack' }))
+      : visibleMeals().flatMap((meal) => stationsByMeal[meal].map((item) => ({ ...item, meal })));
     const commonDrinks = mealSections.find((item) => item.id === 'drink-station'
       && foods.some((food) => food.station === item.id && food.meal === item.meal));
     const sections = drinkMenu
@@ -951,7 +999,7 @@
     sections.forEach((item) => {
       if (!ingredientFocus && station !== 'all' && station !== item.id) return;
       const stationFoods = foods.filter((food) => food.station === item.id && food.meal === item.meal
-        && (!drinkMenu || isDrink(food)));
+        && (vending || !drinkMenu || isDrink(food)));
       if (!stationFoods.length) return;
       const choices = stationFoods.filter(isIngredient);
       let builder = choices.length ? ingredientBuilder(item.id, stationFoods) : null;
@@ -968,7 +1016,9 @@
       const sectionId = `foods-${item.meal.toLowerCase()}-${item.id}`;
       heading.id = sectionId;
       heading.className = 'menu-station-heading';
-      heading.hidden = station !== 'all' && selectedMeal !== 'All';
+      const selectedStation = station !== 'all' && (vending || selectedMeal !== 'All');
+      heading.classList.toggle('is-selected-station', selectedStation);
+      heading.hidden = selectedStation && mealSheet.open;
       const expanded = station !== 'all' || Boolean(query) || filterCount() > 0 || !collapsedStations.has(`${item.meal}:${item.id}`);
       const toggle = document.createElement('button');
       toggle.className = 'menu-station-toggle';
@@ -978,7 +1028,7 @@
       toggle.dataset.meal = item.meal;
       toggle.setAttribute('aria-expanded', String(expanded));
       toggle.setAttribute('aria-controls', `${sectionId}-content`);
-      toggle.innerHTML = `<span>${selectedMeal === 'All' && !(drinkMenu && item.id === 'drink-station') ? `${item.meal} · ` : ''}${escapeHtml(item.name)}</span>${icon('expand-more')}`;
+      toggle.innerHTML = `<span>${!vending && selectedMeal === 'All' && !(drinkMenu && item.id === 'drink-station') ? `${item.meal} · ` : ''}${escapeHtml(item.name)}</span>${icon('expand-more')}`;
       heading.append(toggle);
       group.setAttribute('aria-labelledby', heading.id);
       group.append(heading);
@@ -1033,7 +1083,7 @@
         ? 'No items match these filters. Try changing your search or clearing a filter.'
         : hasStationFoods
         ? 'No items match your search. Try another search or station.'
-        : `No items listed for ${stationsByMeal[selectedMeal].find((item) => item.id === station).name}.`;
+        : `No items listed for ${availableStations().find((item) => item.id === station)?.name || 'this machine'}.`;
     }
   }
 
@@ -1172,9 +1222,12 @@
       openNutrition(food, button);
     } else if (action === 'edit') {
       editingFood = food;
+      unitButtons.forEach((unit) => { unit.disabled = Boolean(food.nutrition?.referenceOnly && unit.dataset.unit !== 'each'); });
       lastEditButton = button;
       portionDialog.querySelector('.portion-food-name').textContent = food.name;
       setServingUnit(food.measureUnit || 'each');
+      unitToggle.disabled = Boolean(food.nutrition?.referenceOnly);
+      if (food.nutrition?.referenceOnly) document.querySelector('#portion-unit-value').textContent = food.nutrition.prototypePackage ? 'package' : 'reference serving';
       closeUnitPicker();
       originalServingDraft = { serving: food.serving, unit: portionUnit.value };
       quantityInput.value = food.quantity;
@@ -1208,6 +1261,7 @@
       }
       document.dispatchEvent(new CustomEvent('nutrition:mealpicked', { detail: {
         date: selectedDate, key: foodLogKey(food), quantity: food.quantity,
+        ...(food.meal === 'Snack' ? { kind: 'snack' } : {}),
         food: { name: food.name, image: food.image, meal: food.meal, category: food.category, serving: food.serving, nutrition: food.nutrition, ingredientGroup: foodIngredientGroup(food) },
       } }));
       if (mealSheet.open) closeMealSheet();

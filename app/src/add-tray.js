@@ -367,7 +367,7 @@
       const pending = reviewEntries();
       const mealNames = [...new Set(pending.map((entry) => entry.food.meal))];
       const meal = reviewContext?.meal || (mealNames.length === 1 ? mealNames[0] : 'Meals');
-      const label = reviewContext?.kind === 'drink' ? 'Drinks' : meal === 'All' ? 'Meals' : meal;
+      const label = reviewContext?.kind === 'snack' ? 'Snacks' : reviewContext?.kind === 'drink' ? 'Drinks' : meal === 'All' ? 'Meals' : meal;
       if (quickAdd) {
         const dates = [...new Set(pending.map((entry) => entry.date))];
         if (dates.length === 1) {
@@ -780,7 +780,7 @@
     if (!tray.open) quickAdd = true;
     const selection = { ...event.detail, kind: event.detail.kind || window.nutritionTrack?.getPendingKind?.() || 'meal' };
     reviewContext = { meal: selection.kind === 'drink' ? 'All' : selection.food.meal,
-      date: selection.date, ...(selection.kind === 'drink' ? { kind: 'drink' } : {}) };
+      date: selection.date, ...(['drink', 'snack'].includes(selection.kind) ? { kind: selection.kind } : {}) };
     const existing = draft.find((entry) => entry.key === selection.key && entry.date === selection.date);
     if (existing) existing.quantity += selection.quantity;
     else draft.push(structuredClone(selection));

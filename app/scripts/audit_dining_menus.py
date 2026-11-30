@@ -104,7 +104,7 @@ def main():
     args = parser.parse_args()
     start = date(2026, 9, 26)
     assert args.through >= date(2026, 11, 22)
-    out = ROOT / 'reports' / f'sfu-menu-recheck-through-{args.through}'
+    out = ROOT / 'reports' / 'dining-commons' / f'sfu-menu-recheck-through-{args.through}'
     cache = ROOT / '.dev/artifacts' / f'menu-recheck-{args.through}'
     out.mkdir(parents=True, exist_ok=True)
     cache.mkdir(parents=True, exist_ok=True)

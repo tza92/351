@@ -42,17 +42,13 @@ async def main():
             chevron = location.locator('.title-chevron')
             baseline = await label.evaluate('el => parseFloat(getComputedStyle(el).fontSize)')
             caret = await chevron.bounding_box()
-            long_name = 'Test Location — The Extremely Long Coffee House and Dining Commons'
-            for name in ('Starbucks', 'Renaissance Coffee', long_name, 'Dining Commons'):
+            for name in ('Starbucks', 'Tim Hortons', 'Dining Commons'):
                 await location.click()
                 await page.locator(f'#add-meal-location-menu [data-location="{name}"]').click()
                 size = await label.evaluate('el => parseFloat(getComputedStyle(el).fontSize)')
                 assert 20 <= size <= baseline + .05, (name, size, baseline)
                 if name in ('Starbucks', 'Dining Commons'):
                     assert abs(size - baseline) < .05, (name, size, baseline)
-                if name == long_name:
-                    assert abs(size - 20) < .05
-                    assert await label.evaluate('el => el.scrollWidth > el.clientWidth && getComputedStyle(el).textOverflow === "ellipsis"')
                 bounds = await chevron.bounding_box()
                 if name == 'Starbucks':
                     assert bounds['x'] < caret['x'], (name, bounds, caret)

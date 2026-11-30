@@ -1,0 +1,36 @@
+{
+  "description": "Prototype defaults for one retail package, not verified weights of the photographed stock. Existing whole-bar labels retain their source package. Two missing gram bases use explicit assumptions. Mentos scales by 14 pieces because its source is per piece.",
+  "sources": {
+    "vendingCatalogue": "https://img1.wsimg.com/blobby/go/cd8da365-f018-4182-85e2-5d533ec9233d/downloads/fa47854c-71ec-40a1-b59b-c8a0e5331224/CHIPS.pdf?ver=1769028118258",
+    "danD": "https://winfordfoods.com/dan-d-pak/"
+  },
+  "products": {
+    "smartfood-white-cheddar": {"grams": 45, "unit": "bag", "source": "vendingCatalogue"},
+    "lays-salt-vinegar": {"grams": 40, "unit": "bag", "source": "vendingCatalogue"},
+    "doritos-nacho-cheese": {"grams": 45, "unit": "bag", "source": "vendingCatalogue"},
+    "ruffles-all-dressed": {"grams": 40, "unit": "bag", "source": "vendingCatalogue"},
+    "cheetos-crunchy-cheese": {"grams": 57, "unit": "bag", "source": "vendingCatalogue"},
+    "sunchips-harvest-cheddar": {"grams": 40, "unit": "bag", "source": "vendingCatalogue"},
+    "sunchips-french-onion": {"grams": 40, "unit": "bag", "source": "vendingCatalogue"},
+    "miss-vickies-salt-vinegar": {"grams": 40, "unit": "bag", "source": "vendingCatalogue"},
+    "lays-baked-bbq": {"grams": 32, "unit": "bag", "source": "vendingCatalogue"},
+    "popcorners-sea-salt": {"grams": 28, "unit": "bag", "source": "vendingCatalogue"},
+    "rold-gold-tiny-twists": {"grams": 47, "unit": "bag", "source": "vendingCatalogue"},
+    "ruffles-baked-cheddar-us": {"grams": 32, "unit": "bag", "source": "vendingCatalogue"},
+    "veggie-straws-original": {"grams": 28, "unit": "bag", "method": "Existing whole-bag label"},
+    "nerds-clusters-rainbow": {"grams": 85, "unit": "bag", "sourceUrl": "https://www.cvs.com/shop/nerds-gummy-clusters-candy-3-oz-prodid-383621"},
+    "nerds-big-chewy": {"grams": 170, "unit": "bag", "sourceUrl": "https://joyaindustries.com/catalogs/candies/ferrara.pdf"},
+    "welchs-mixed-fruit": {"grams": 22.7, "unit": "pouch", "sourceUrl": "https://gather.tracegains.com/market/pim-brands-inc", "method": "Manufacturer 0.8 oz pouch"},
+    "big-daddy-chocolate-chunk": {"grams": 100, "unit": "cookie", "method": "Existing whole-cookie label"},
+    "famous-amos-chocolate-chip": {"grams": 56, "unit": "pouch", "method": "Existing whole-pouch label"},
+    "dan-d-cashews-salted": {"grams": 50, "unit": "bag", "sourceUrl": "https://lsplace.com.vn/products/dan-d-pak-hat-dieu-muoi", "method": "Small retail bag format"},
+    "dan-d-rainbow-mix": {"grams": 60, "unit": "bag", "source": "danD", "assumedReferenceGrams": 50, "method": "Small retail bag; assume the incomplete 270 kcal reference panel represents 50 g for prototype scaling"},
+    "takis-fuego": {"grams": 80, "unit": "bag", "source": "vendingCatalogue", "assumedReferenceGrams": 50, "method": "Assume 18-chip reference represents 50 g for prototype scaling"},
+    "kurkure-green-chutney-india": {"grams": 36, "unit": "bag", "sourceUrl": "https://www.metro.co.in/pdf/trader-catalogue/may-25-tkpc/Guntur.pdf"},
+    "mentos-fruit": {"grams": 37.5, "pieces": 14, "unit": "roll", "sourceUrl": "https://us.mentos.com/en/products", "method": "Scale rounded per-piece label by 14; totals are approximate"},
+    "mentos-rainbow": {"grams": 37.5, "pieces": 14, "unit": "roll", "sourceUrl": "https://us.mentos.com/en/products/rainbow-14pc-roll", "method": "Scale rounded per-piece label by 14; totals are approximate"},
+    "glosette-raisins": {"grams": 50, "unit": "pack", "method": "Existing 50 g reference retained as prototype pack"},
+    "reeses-cups": {"grams": 46, "unit": "pack", "method": "Existing whole-package label"},
+    "twix-original": {"grams": 50, "unit": "pack", "method": "Existing two-bar package label"}
+  }
+}
