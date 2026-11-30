@@ -35,6 +35,12 @@
   const otherItems = other.querySelector('.add-tray-other-items');
   const moreButton = review.querySelector('.add-tray-more');
   const actions = review.querySelector('.add-tray-actions');
+  let selectingReview = false;
+  let reviewAnchorTop;
+  const selectedReview = new Set();
+  const reviewRows = new Map();
+  let reviewHold;
+  let heldReviewButton;
   const savedNotice = document.querySelector('.add-save-notice');
   const savedView = savedNotice.querySelector('.add-save-view');
   let savedDestination;
@@ -83,6 +89,7 @@
   let touchVelocity = 0;
   let scrollMomentum;
   let mouseDrag;
+  let trayPullOffset = 0;
   let quickAddContentHeight = Infinity;
   let reviewCollapsedHeight = 0;
   let openingFrame;
@@ -104,7 +111,8 @@
     headingFadeAnimations = [];
     if (!tray.open || reducedMotion.matches) return;
     [...tray.querySelector('.add-tray-heading').children].forEach((element) => {
-      if (element === closeButton || element.hidden) return;
+      if (element === closeButton || element.hidden
+        || (!review.hidden && (element === addedConfirm || element === saveButton))) return;
       headingFadeAnimations.push(element.animate([
         { opacity: 0 }, { opacity: 1 },
       ], trayTransitionTiming));
@@ -231,6 +239,7 @@
   }
 
   function resetExpansion() {
+    clearReviewAnchor();
     clearTimeout(wheelPause);
     resizingWheel = false;
     resizingTouch = false;
@@ -261,6 +270,11 @@
       return;
     }
     if (!tray.open || review.hidden) return;
+    if (reviewAnchorTop !== undefined) {
+      const viewport = window.visualViewport?.height || window.innerHeight;
+      tray.style.setProperty('--quick-add-height', `${Math.max(0, viewport - reviewAnchorTop)}px`);
+      return;
+    }
     const previousHeight = tray.getBoundingClientRect().height;
     const expanded = tray.classList.contains('is-expanded');
     tray.classList.remove('is-expanded');
@@ -330,6 +344,10 @@
     const { min, max } = trayHeights();
     const height = tray.getBoundingClientRect().height;
     const next = Math.max(min, Math.min(max, height + distance));
+    if (reviewAnchorTop !== undefined) {
+      reviewAnchorTop = (window.visualViewport?.height || window.innerHeight) - next;
+      tray.style.setProperty('--review-anchor-top', `${reviewAnchorTop}px`);
+    }
     tray.style.setProperty('--quick-add-height', `${next}px`);
     tray.classList.toggle('is-expanded', next > min + 1);
     return Math.abs(next - height) > .5;
@@ -337,6 +355,8 @@
 
   function resizeForScroll(distance, resizing) {
     const scrollContent = trayScrollContent();
+    // Finish scrolling back to the first item before collapsing the sheet.
+    if (distance < 0 && scrollContent.scrollTop > 0) return false;
     const { min, max } = trayHeights();
     const height = tray.getBoundingClientRect().height;
     if (resizing || (distance > 0 && height < max - .5)) {
@@ -465,6 +485,10 @@
   }
 
   function updateTitle() {
+    if (selectingReview) {
+      titleLabel.textContent = `${selectedReview.size} Selected`;
+      return;
+    }
     if (!added.hidden) {
       if (selectingAdded) {
         titleLabel.textContent = `${selectedAdded.size} Selected`;
@@ -562,6 +586,12 @@
   }
 
   function hideAdded() {
+    cancelReviewHold();
+    selectingReview = false;
+    selectedReview.clear();
+    reviewRows.clear();
+    tray.classList.remove('is-selecting-review');
+    review.querySelectorAll('.add-tray-actions, .add-tray-add-ingredient').forEach((element) => { element.inert = false; });
     addedModeAnimations.forEach((animation) => animation.cancel());
     addedModeAnimations = [];
     selectingAdded = false;
@@ -718,7 +748,7 @@
   function startAddedSelection() {
     if (saving || closing || selectingAdded || addedKind !== 'meal') return;
     animateAddedModeChange(() => {
-      tray.style.minHeight = `${tray.getBoundingClientRect().height}px`;
+      tray.style.setProperty('--quick-add-height', `${tray.getBoundingClientRect().height}px`);
       selectingAdded = true;
       selectedAdded.clear();
       closeAddedMenu();
@@ -759,6 +789,24 @@
   }
 
   addedConfirm.addEventListener('click', () => {
+    if (selectingReview) {
+      if (!selectedReview.size || saving || closing) return;
+      const removedDraft = [];
+      reviewRows.forEach((entry, id) => {
+        if (!selectedReview.has(id)) return;
+        if (entry.source === 'draft') {
+          const index = draft.findIndex((item) => item.date === entry.date && item.key === entry.key);
+          if (index !== -1) removedDraft.push(...draft.splice(index, 1));
+        } else {
+          document.dispatchEvent(new CustomEvent('nutrition:logchange', {
+            detail: { date: entry.date, key: entry.key, food: entry.food, quantity: 0 },
+          }));
+        }
+      });
+      notifyDraft(removedDraft);
+      animateAddedModeChange(() => showReview());
+      return;
+    }
     if (!selectingAdded || !selectedAdded.size || saving || closing) return;
     const date = app.dataset.selectedDate || app.dataset.today;
     const entries = window.nutritionTrack?.getEntries(date) || [];
@@ -769,6 +817,108 @@
     });
     animateAddedModeChange(() => showAdded(addedKind, addedMeal, true, false));
   });
+
+  function registerReviewRow(row, entry) {
+    const id = JSON.stringify([entry.source, entry.date, entry.key]);
+    const button = row.querySelector('.add-tray-remove');
+    button.dataset.reviewId = id;
+    reviewRows.set(id, { ...entry, button });
+  }
+
+  function syncReviewSelection() {
+    reviewRows.forEach(({ button, food }, id) => {
+      const selected = selectedReview.has(id);
+      button.className = `food-add add-tray-select-item${selected ? ' has-added' : ''}`;
+      button.setAttribute('aria-pressed', String(selected));
+      button.setAttribute('aria-label', `${selected ? 'Deselect' : 'Select'} ${food.name}`);
+      if (!button.querySelector('.icon')) {
+        button.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#plus"/></svg><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+      }
+    });
+    addedConfirm.disabled = selectedReview.size === 0;
+    addedConfirm.setAttribute('aria-label', `Remove ${selectedReview.size} selected items`);
+    updateTitle();
+  }
+
+  function startReviewSelection(button) {
+    if (saving || closing || selectingReview || review.hidden) return;
+    // Anchor the sheet itself across both mode switches and iframe resizing.
+    // Keep this anchor on cancellation; only its contents should transition.
+    reviewAnchorTop = tray.getBoundingClientRect().top;
+    tray.style.setProperty('--review-anchor-top', `${reviewAnchorTop}px`);
+    tray.style.setProperty('--quick-add-height', `${tray.getBoundingClientRect().height}px`);
+    tray.classList.add('is-review-anchored');
+    animateAddedModeChange(() => {
+      selectingReview = true;
+      selectedReview.clear();
+      selectedReview.add(button.dataset.reviewId);
+      tray.classList.add('is-selecting', 'is-selecting-review');
+      back.hidden = true;
+      saveButton.hidden = true;
+      addedConfirm.hidden = false;
+      closeButton.setAttribute('aria-label', 'Cancel selection');
+      titleLabel.setAttribute('role', 'status');
+      titleLabel.setAttribute('aria-live', 'polite');
+      review.querySelectorAll('.add-tray-actions, .add-tray-add-ingredient').forEach((element) => { element.inert = true; });
+      syncReviewSelection();
+    });
+  }
+
+  function cancelReviewSelection() {
+    animateAddedModeChange(() => showReview());
+  }
+
+  function clearReviewAnchor() {
+    reviewAnchorTop = undefined;
+    tray.classList.remove('is-review-anchored');
+    tray.style.removeProperty('--review-anchor-top');
+  }
+
+  function cancelReviewHold() {
+    clearTimeout(reviewHold?.timer);
+    reviewHold = undefined;
+  }
+  review.addEventListener('pointerdown', (event) => {
+    cancelReviewHold();
+    heldReviewButton = undefined;
+    const button = event.target.closest('[data-review-id]');
+    if (!button || selectingReview || saving || closing || event.button !== 0 || !event.isPrimary) return;
+    reviewHold = {
+      id: event.pointerId, x: event.clientX, y: event.clientY,
+      timer: setTimeout(() => {
+        cancelReviewHold();
+        if (!button.isConnected || !tray.open || review.hidden || saving || closing) return;
+        startReviewSelection(button);
+        heldReviewButton = button;
+      }, 500),
+    };
+  });
+  window.addEventListener('pointermove', (event) => {
+    if (reviewHold?.id === event.pointerId
+      && Math.hypot(event.clientX - reviewHold.x, event.clientY - reviewHold.y) > 10) cancelReviewHold();
+  }, { passive: true });
+  ['pointerup', 'pointercancel'].forEach((type) => window.addEventListener(type, (event) => {
+    if (reviewHold?.id === event.pointerId) cancelReviewHold();
+  }));
+  window.addEventListener('blur', cancelReviewHold);
+  tray.addEventListener('close', cancelReviewHold);
+  review.addEventListener('scroll', cancelReviewHold, { capture: true, passive: true });
+  review.addEventListener('click', (event) => {
+    if (heldReviewButton && event.detail > 0) {
+      heldReviewButton = undefined;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    const button = event.target.closest('[data-review-id]');
+    if (!selectingReview || !button) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const id = button.dataset.reviewId;
+    if (selectedReview.has(id)) selectedReview.delete(id);
+    else selectedReview.add(id);
+    syncReviewSelection();
+  }, true);
 
   function appendReviewRow(container, row, food, date, allowAdd = true) {
     const group = food.ingredientGroup;
@@ -840,6 +990,7 @@
         else if (quickAdd) closeTray();
         else showMeals(true);
       });
+      registerReviewRow(row, { source: 'draft', date: entry.date, key: entry.key, food: entry.food });
       appendReviewRow(items, row, entry.food, entry.date);
     });
     if (!pending.length) {
@@ -878,6 +1029,7 @@
             syncQuickAddHeight();
             (next?.querySelector('.add-tray-remove') || title).focus({ preventScroll: true });
           });
+          registerReviewRow(row, { source: 'saved', date, key: entry.key, food: entry });
           appendReviewRow(otherItems, row, entry, date);
         });
       });
@@ -890,6 +1042,7 @@
   }
 
   document.addEventListener('nutrition:mealpicked', (event) => {
+    clearReviewAnchor();
     if (!tray.open) quickAdd = true;
     const selection = { ...event.detail, kind: event.detail.kind || window.nutritionTrack?.getPendingKind?.() || 'meal' };
     reviewContext = { meal: selection.kind === 'drink' ? 'All' : selection.food.meal,
@@ -905,6 +1058,7 @@
     }
   });
   document.addEventListener('nutrition:openmeal', (event) => {
+    clearReviewAnchor();
     pickerReturnPrepared = false;
     emptyPickerReturn = event.detail.trigger?.matches('[data-add-meal]') ? 'meals'
       : event.detail.kind === 'drink' && !event.detail.ingredientGroup ? 'types' : undefined;
@@ -973,6 +1127,8 @@
 
   function openTray() {
     if (tray.open || closing) return;
+    trayPullOffset = 0;
+    tray.style.removeProperty('transform');
     resetExpansion();
     if (draft.length) showReview(false);
     else if (!choosingDate) showMeals(false, false);
@@ -1035,6 +1191,7 @@
     cancelAnimationFrame(scrollMomentum);
     cancelAnimationFrame(openingFrame);
     openingAnimation?.cancel();
+    tray.style.setProperty('--tray-dismiss-offset', `${trayPullOffset}px`);
     tray.style.removeProperty('transform');
     closing = true;
     tray.classList.add('is-closing');
@@ -1042,6 +1199,8 @@
       await Promise.all(tray.getAnimations().map((animation) => animation.finished.catch(() => {})));
     }
     tray.close();
+    trayPullOffset = 0;
+    tray.style.removeProperty('--tray-dismiss-offset');
     reviewMinHeight = 0;
     tray.style.removeProperty('--review-min-height');
     if (!preserveDraft) {
@@ -1191,13 +1350,56 @@
       }));
     });
   });
+  const pullHandle = tray.querySelector('.add-tray-pull-handle');
+  let trayPull;
+  let suppressPullClick = false;
+  pullHandle.addEventListener('click', (event) => {
+    if (!suppressPullClick || event.detail === 0) closeButton.click();
+    suppressPullClick = false;
+  });
+  pullHandle.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || !event.isPrimary || closing || saving) return;
+    event.stopPropagation();
+    cancelAnimationFrame(scrollMomentum);
+    cancelAnimationFrame(openingFrame);
+    tray.getAnimations().forEach((animation) => animation.cancel());
+    trayPull = { id: event.pointerId, y: event.clientY, offset: trayPullOffset };
+    suppressPullClick = false;
+    pullHandle.setPointerCapture(event.pointerId);
+  });
+  pullHandle.addEventListener('pointermove', (event) => {
+    if (trayPull?.id !== event.pointerId) return;
+    event.stopPropagation();
+    const distance = Math.max(0, trayPull.offset + event.clientY - trayPull.y);
+    if (Math.abs(event.clientY - trayPull.y) > 6) suppressPullClick = true;
+    trayPullOffset = distance;
+    tray.style.transform = `translateY(${distance}px)`;
+  });
+  pullHandle.addEventListener('pointerup', (event) => {
+    if (trayPull?.id !== event.pointerId) return;
+    event.stopPropagation();
+    trayPull = undefined;
+    if (trayPullOffset >= tray.offsetHeight - 24) closeButton.click();
+  });
+  function cancelTrayPull() {
+    trayPull = undefined;
+  }
+  pullHandle.addEventListener('pointercancel', cancelTrayPull);
+  pullHandle.addEventListener('lostpointercapture', cancelTrayPull);
+  // The lip owns this gesture; the content keeps its existing scroll/resize behavior.
+  ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach((type) => {
+    pullHandle.addEventListener(type, (event) => event.stopPropagation(), { passive: true });
+  });
+
   tray.querySelector('.add-tray-close').addEventListener('click', () => {
-    if (selectingAdded) cancelAddedSelection();
+    if (selectingReview) cancelReviewSelection();
+    else if (selectingAdded) cancelAddedSelection();
     else closeTray();
   });
   tray.addEventListener('cancel', (event) => {
     event.preventDefault();
-    if (selectingAdded) cancelAddedSelection();
+    if (selectingReview) cancelReviewSelection();
+    else if (selectingAdded) cancelAddedSelection();
     else closeTray();
   });
   tray.addEventListener('click', (event) => {

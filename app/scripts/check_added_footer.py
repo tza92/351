@@ -1,4 +1,4 @@
-"""Center Select inside its footer without moving the original tray boundary."""
+"""Match Select footer spacing without moving the original tray boundary."""
 import asyncio
 import re
 from pathlib import Path
@@ -47,13 +47,19 @@ async def main():
         bottom_gap = tray_bounds['y'] + tray_bounds['height'] - select_bounds['y'] - select_bounds['height']
         list_bounds = await frame.locator('#add-tray-added-items').bounding_box()
         top_gap = select_bounds['y'] - list_bounds['y'] - list_bounds['height']
-        assert abs(top_gap - bottom_gap) < 1, (top_gap, bottom_gap)
+        gaps = await select.evaluate('''button => {
+            const tray = button.closest('#add-tray');
+            const list = tray.querySelector('#add-tray-added-items').getBoundingClientRect();
+            const bounds = button.getBoundingClientRect();
+            return { top: bounds.top - list.bottom, bottom: tray.getBoundingClientRect().bottom - bounds.bottom };
+        }''')
+        assert abs(gaps['top'] - 18) < 1 and abs(gaps['bottom'] - 22) < 1, gaps
         summary_color = await frame.locator('.dashboard .macro-card').evaluate('el => getComputedStyle(el).backgroundColor')
         assert await select.evaluate('el => getComputedStyle(el).backgroundColor') == summary_color
         await page.screenshot(path=str(ROOT / '.dev/added-select-footer.png'))
         await frame.locator('.add-tray-back').click()
         await expect(page.locator('.screen')).not_to_have_class(re.compile('quick-add-open'))
-        print('PASS: original frame, tray bottom and minimum preserved; Select centered within footer; Home summary gray.')
+        print('PASS: original frame, tray bottom and minimum preserved; Select footer has 18px above and 22px below; Home summary gray.')
         await browser.close()
 
 

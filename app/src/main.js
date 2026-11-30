@@ -11,7 +11,8 @@ function syncModalFrame() {
     bottomSurface = `color-mix(in srgb, ${bottomSurface} 46.6667%, black)`;
   }
   const backdrop = modal ? getComputedStyle(modal, '::backdrop').backgroundColor : null;
-  const overlayBottom = modal?.id === 'add-tray' && modal.classList.contains('is-quick-add');
+  const overlayBottom = modal?.id === 'add-tray'
+    && (modal.classList.contains('is-quick-add') || modal.classList.contains('is-selecting-review'));
   window.parent.postMessage({ type: 'app-modal-state', open: Boolean(modal), bottomSurface, backdrop, overlayBottom }, origin);
 }
 
