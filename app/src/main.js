@@ -2,10 +2,14 @@ const optionsButton = document.querySelector('.filter-button');
 function syncModalFrame() {
   if (window.parent === window) return;
   const origin = location.protocol === 'file:' ? '*' : location.origin;
-  const modal = [...document.querySelectorAll('dialog[open]:not(#app-sidebar)')].at(-1);
-  const styles = modal ? getComputedStyle(modal) : null;
-  const bottomSurface = styles?.position === 'fixed' && parseFloat(styles.bottom) === 0
+  const modal = [...document.querySelectorAll('dialog:modal:not(#app-sidebar)')].at(-1);
+  const surfaceModal = modal?.closest('#calendar-modal') || modal;
+  const styles = surfaceModal ? getComputedStyle(surfaceModal) : null;
+  let bottomSurface = styles?.position === 'fixed' && parseFloat(styles.bottom) === 0
     ? styles.backgroundColor : null;
+  if (bottomSurface && modal?.id === 'calendar-filter-popover' && surfaceModal !== modal) {
+    bottomSurface = `color-mix(in srgb, ${bottomSurface} 46.6667%, black)`;
+  }
   const backdrop = modal ? getComputedStyle(modal, '::backdrop').backgroundColor : null;
   const overlayBottom = modal?.id === 'add-tray' && modal.classList.contains('is-quick-add');
   window.parent.postMessage({ type: 'app-modal-state', open: Boolean(modal), bottomSurface, backdrop, overlayBottom }, origin);

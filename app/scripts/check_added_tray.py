@@ -49,6 +49,7 @@ async def main():
             assert abs(original_bounds['y'] - added_bounds['y']) < 1
             assert abs(original_tile['height'] - added_tile['height']) < 1
             await expect(tray.locator('[data-added-kind]')).to_have_count(3)
+            await expect(tray.locator('.add-tray-close')).to_be_visible()
             await expect(tray.locator('.add-tray-added-cancel')).to_be_visible()
             for kind, name in [('meal', 'Test breakfast'), ('snack', 'Test snack'), ('drink', 'Test drink')]:
                 await tray.locator(f'[data-added-kind="{kind}"]').click()

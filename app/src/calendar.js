@@ -12,8 +12,11 @@
   const monthHeading = document.querySelector('#calendar-month');
   const previous = document.querySelector('.calendar-previous');
   const next = document.querySelector('.calendar-next');
-  const completedFilter = document.querySelector('.calendar-filter-completed');
-  const incompleteFilter = document.querySelector('.calendar-filter-incomplete');
+  const filterTrigger = document.querySelector('.calendar-filter');
+  const filterPopover = document.querySelector('#calendar-filter-popover');
+  const filterOptions = [...filterPopover.querySelectorAll('[data-filter]')];
+  let appliedFilter = 'all';
+  let savedFilter = 'all';
   const weekDays = [...document.querySelectorAll('.week .day')];
   const weekStrip = document.querySelector('.week');
   const app = document.querySelector('.app');
@@ -25,6 +28,7 @@
   const menuWeekEnd = addDays(startOfWeek(today), 6);
   const completed = new Set(['2026-11-17']);
   let selected = new Date(today);
+  let pendingDate = new Date(selected);
   let month = new Date(today.getFullYear(), today.getMonth(), 1, 12);
   const fullDate = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
   const monthName = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' });
@@ -98,14 +102,12 @@
     });
   }
 
-  function renderCalendar(focusDate = selected) {
-    const currentMonth = month.getFullYear() === today.getFullYear() && month.getMonth() === today.getMonth();
-    document.querySelector('.calendar-jump').disabled = currentMonth;
+  function renderCalendar(focusDate = pendingDate) {
+    document.querySelector('.calendar-today').disabled = key(pendingDate) === key(today);
     const menuCalendar = activeTrigger === menuTrigger;
     if (menuCalendar && focusDate > menuWeekEnd) focusDate = menuWeekEnd;
     next.disabled = menuCalendar && month >= new Date(today.getFullYear(), today.getMonth(), 1, 12);
     grid.getAnimations().forEach((animation) => animation.cancel());
-    document.querySelector('.calendar-today').classList.toggle('is-current', key(selected) === key(today));
     monthHeading.textContent = monthName.format(month);
     const first = startOfWeek(month);
     const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0, 12).getDate();
@@ -118,28 +120,28 @@
       const row = document.createElement('div');
       row.className = 'calendar-row';
       row.setAttribute('role', 'row');
-      row.classList.toggle('is-selected-week', !menuCalendar && key(addDays(first, rowIndex * 7)) === key(startOfWeek(selected)));
+      row.classList.toggle('is-selected-week', !menuCalendar && key(addDays(first, rowIndex * 7)) === key(startOfWeek(today)));
       for (let column = 0; column < 7; column++) {
         const date = addDays(first, rowIndex * 7 + column);
         const cell = document.createElement('div');
         cell.className = 'calendar-cell';
-        const isComplete = completed.has(key(date));
-        cell.classList.toggle('is-complete', isComplete);
+        const hasFood = Boolean(window.nutritionTrack?.getEntries(key(date)).some((entry) => entry.quantity > 0));
+        cell.classList.toggle('is-complete', hasFood);
         cell.classList.toggle('is-future', !menuCalendar && date > today);
-        const filter = isComplete ? completedFilter : incompleteFilter;
-        cell.classList.toggle('is-filtered', (isComplete || date < today) && filter.getAttribute('aria-pressed') === 'false');
+        const matchesFilter = appliedFilter === 'all' || (appliedFilter === 'logged' ? hasFood : !hasFood);
+        cell.classList.toggle('is-filtered', !matchesFilter && key(date) !== key(today) && key(date) !== key(pendingDate));
         cell.setAttribute('role', 'gridcell');
-        cell.setAttribute('aria-selected', String(key(date) === key(selected)));
+        cell.setAttribute('aria-selected', String(key(date) === key(pendingDate)));
         const button = document.createElement('button');
         button.className = 'calendar-date';
         button.type = 'button';
         button.textContent = date.getDate();
         button.dataset.date = key(date);
         button.tabIndex = key(date) === focusKey ? 0 : -1;
-        const state = isComplete ? ', completed' : date > today ? ', upcoming' : date < today ? ', not completed' : '';
+        const state = hasFood ? ', food logged' : ', no food logged';
         button.setAttribute('aria-label', `${fullDate.format(date)}${state}`);
         if (key(date) === key(today)) button.setAttribute('aria-current', 'date');
-        button.classList.toggle('is-selected', key(date) === key(selected));
+        button.classList.toggle('is-selected', key(date) === key(pendingDate));
         button.classList.toggle('is-future', !menuCalendar && date > today);
         button.classList.toggle('is-outside-menu-week', menuCalendar && date > menuWeekEnd);
         button.disabled = menuCalendar && date > menuWeekEnd;
@@ -153,7 +155,13 @@
   }
 
   function closeCalendar(restoreFocus = false) {
+    closeFilter();
+    pendingDate = new Date(selected);
+    appliedFilter = savedFilter;
+    renderFilterTrigger();
+    if (dropdown.open) dropdown.close();
     dropdown.hidden = true;
+    ['position', 'left', 'top', 'right', 'width'].forEach((property) => dropdown.style.removeProperty(property));
     if (calendarModal.open) calendarModal.close();
     triggers.forEach((button) => button.setAttribute('aria-expanded', 'false'));
     document.querySelector('.today-header').classList.remove('calendar-open');
@@ -189,10 +197,27 @@
       : button === trackTrigger ? document.querySelector('.track-date-picker') : homeCalendarHost;
     host.append(dropdown);
     const calendarDate = button === menuTrigger && selected > menuWeekEnd ? menuWeekEnd : selected;
+    pendingDate = new Date(calendarDate);
     month = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), 1, 12);
     renderCalendar();
     dropdown.hidden = false;
-    if (button === trayTrigger) calendarModal.showModal();
+    if (button === trayTrigger) {
+      dropdown.show();
+      calendarModal.showModal();
+    } else {
+      // Measure in its existing header host, then lift it above a modal backdrop.
+      dropdown.show();
+      dropdown.getAnimations().forEach((animation) => animation.finish());
+      const bounds = dropdown.getBoundingClientRect();
+      const width = Math.min(bounds.width, window.innerWidth - 32);
+      const left = Math.max(16, Math.min(bounds.left, window.innerWidth - width - 16));
+      dropdown.close();
+      Object.assign(dropdown.style, {
+        position: 'fixed', left: `${left}px`, top: `${bounds.top}px`,
+        right: 'auto', width: `${width}px`,
+      });
+      dropdown.showModal();
+    }
     button.setAttribute('aria-expanded', 'true');
     document.querySelector('.today-header').classList.toggle('calendar-open', button === trigger);
     grid.querySelector('[tabindex="0"]').focus({ preventScroll: true });
@@ -201,6 +226,17 @@
   document.addEventListener('nutrition:periodchange', () => closeCalendar());
   document.addEventListener('nutrition:opencalendar', () => openCalendar(trayTrigger));
   window.addEventListener('hashchange', () => closeCalendar());
+  dropdown.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    closeCalendar(true);
+  });
+  dropdown.addEventListener('click', (event) => {
+    if (event.target !== dropdown || calendarModal.open) return;
+    const bounds = dropdown.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right
+      || event.clientY < bounds.top || event.clientY > bounds.bottom) closeCalendar(true);
+  });
   let dismissWithoutTray = false;
   calendarModal.addEventListener('cancel', (event) => {
     event.preventDefault();
@@ -282,22 +318,96 @@
   next.addEventListener('click', () => changeMonth(1));
   grid.addEventListener('click', (event) => {
     const button = event.target.closest('.calendar-date');
-    if (button && !button.disabled) selectDate(fromKey(button.dataset.date));
+    if (!button || button.disabled) return;
+    pendingDate = fromKey(button.dataset.date);
+    month = new Date(pendingDate.getFullYear(), pendingDate.getMonth(), 1, 12);
+    renderCalendar();
+    grid.querySelector(`[data-date="${key(pendingDate)}"]`).focus({ preventScroll: true });
   });
-  const todayButton = document.querySelector('.calendar-today');
-  todayButton.addEventListener('click', () => selectDate(new Date(today)));
-  document.querySelector('.calendar-jump').addEventListener('click', () => {
+  document.querySelector('.calendar-confirm').addEventListener('click', () => {
+    savedFilter = appliedFilter;
+    selectDate(new Date(pendingDate));
+  });
+  document.querySelector('.calendar-today').addEventListener('click', () => {
     const oldMonth = month.getFullYear() * 12 + month.getMonth();
+    pendingDate = new Date(today);
     month = new Date(today.getFullYear(), today.getMonth(), 1, 12);
     renderCalendar(today);
     const direction = Math.sign(month.getFullYear() * 12 + month.getMonth() - oldMonth);
     if (direction) slideIn([grid], direction);
     grid.querySelector('[aria-current="date"]').focus({ preventScroll: true });
   });
-  [completedFilter, incompleteFilter].forEach((button) => button.addEventListener('click', () => {
-    button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
+  function closeFilter(restoreFocus = false) {
+    if (filterPopover.open) filterPopover.close();
+    filterTrigger.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) filterTrigger.focus({ preventScroll: true });
+  }
+
+  function renderFilterTrigger() {
+    filterTrigger.classList.toggle('is-active', appliedFilter !== 'all');
+    const label = filterOptions.find((option) => option.dataset.filter === appliedFilter).textContent;
+    filterTrigger.textContent = 'Filter';
+    filterTrigger.setAttribute('aria-label', `Filter, ${label.toLowerCase()}`);
+  }
+
+  function positionFilter() {
+    const anchor = filterTrigger.getBoundingClientRect();
+    const width = filterPopover.offsetWidth;
+    const height = filterPopover.offsetHeight;
+    const left = Math.max(16, Math.min(anchor.left, window.innerWidth - width - 16));
+    const top = Math.max(16, Math.min(anchor.top - height - 8, window.innerHeight - height - 16));
+    filterPopover.style.left = `${left}px`;
+    filterPopover.style.top = `${top}px`;
+  }
+  window.addEventListener('resize', () => { if (filterPopover.open) positionFilter(); });
+
+  filterTrigger.addEventListener('click', () => {
+    if (filterPopover.open) return closeFilter(true);
+    filterOptions.forEach((option) => {
+      const isSelected = option.dataset.filter === appliedFilter;
+      option.setAttribute('aria-selected', String(isSelected));
+      option.tabIndex = isSelected ? 0 : -1;
+    });
+    filterPopover.showModal();
+    positionFilter();
+    filterTrigger.setAttribute('aria-expanded', 'true');
+    filterOptions.find((option) => option.dataset.filter === appliedFilter).focus({ preventScroll: true });
+  });
+  filterPopover.addEventListener('click', (event) => {
+    event.stopPropagation();
+    const option = event.target.closest('[data-filter]');
+    if (!option) {
+      const bounds = filterPopover.getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX > bounds.right
+        || event.clientY < bounds.top || event.clientY > bounds.bottom) closeFilter(true);
+      return;
+    }
+    appliedFilter = option.dataset.filter;
+    renderFilterTrigger();
     renderCalendar();
-  }));
+    closeFilter(true);
+  });
+  filterPopover.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    closeFilter(true);
+  });
+  filterPopover.addEventListener('keydown', (event) => {
+    const index = filterOptions.indexOf(event.target);
+    if (index < 0) return;
+    let nextIndex;
+    if (event.key === 'ArrowDown') nextIndex = (index + 1) % filterOptions.length;
+    else if (event.key === 'ArrowUp') nextIndex = (index + filterOptions.length - 1) % filterOptions.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = filterOptions.length - 1;
+    else return;
+    event.preventDefault();
+    filterOptions[nextIndex].focus({ preventScroll: true });
+  });
+  document.addEventListener('nutrition:logchange', () => {
+    // The tracking listener updates its entries later in the same event dispatch.
+    queueMicrotask(() => { if (!dropdown.hidden) renderCalendar(); });
+  });
   weekDays.forEach((button) => button.addEventListener('click', (event) => {
     const addFood = Boolean(button.querySelector('.day-add'))
       && (Boolean(event.target.closest('.day-circle')) || event.detail === 0);
@@ -381,9 +491,14 @@
     grid.querySelector(`[data-date="${key(target)}"]`).focus({ preventScroll: true });
   });
   document.addEventListener('click', (event) => {
-    if (!dropdown.hidden && !calendarModal.open && !dropdown.contains(event.target) && !triggers.some((button) => button.contains(event.target))) closeCalendar();
+    if (!dropdown.hidden && !calendarModal.open && !event.composedPath().includes(dropdown) && !triggers.some((button) => button.contains(event.target))) closeCalendar();
   });
   document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && filterPopover.open) {
+      event.preventDefault();
+      closeFilter(true);
+      return;
+    }
     if (event.key === 'Escape' && !dropdown.hidden) {
       event.preventDefault();
       closeCalendar(true);

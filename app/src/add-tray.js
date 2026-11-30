@@ -88,14 +88,33 @@
   let openingFrame;
   let openingAnimation;
   let heightAnimation;
+  let headingFadeAnimations = [];
   let viewFadeAnimations = [];
   let outgoingView = [];
   let reviewMinHeight = 0;
+  const trayTransitionTiming = { duration: 220, easing: 'cubic-bezier(.2, .8, .2, 1)' };
+
+  function visibleTrayContent() {
+    if (!added.hidden) return addedItems.hidden ? addedTypes : addedItems;
+    return [types, meals].find((element) => !element.hidden);
+  }
+
+  function fadeTrayHeading() {
+    headingFadeAnimations.forEach((animation) => animation.cancel());
+    headingFadeAnimations = [];
+    if (!tray.open || reducedMotion.matches) return;
+    [...tray.querySelector('.add-tray-heading').children].forEach((element) => {
+      if (element === closeButton || element.hidden) return;
+      headingFadeAnimations.push(element.animate([
+        { opacity: 0 }, { opacity: 1 },
+      ], trayTransitionTiming));
+    });
+  }
 
   function captureOutgoingView() {
     const trayBounds = tray.getBoundingClientRect();
-    const content = [types, meals, added].find((element) => !element.hidden);
-    return [titleLabel, content].filter(Boolean).map((element) => {
+    const content = visibleTrayContent();
+    return [content].filter(Boolean).map((element) => {
       const bounds = element.getBoundingClientRect();
       const snapshot = element.cloneNode(true);
       const originals = [element, ...element.querySelectorAll('*')];
@@ -139,16 +158,27 @@
 
   function animateHeightChange(previousHeight) {
     if (!previousHeight || !tray.open || reducedMotion.matches) return;
-    const timing = { duration: 160, easing: 'ease-in-out' };
+    fadeTrayHeading();
+    const timing = trayTransitionTiming;
     outgoingView.forEach((view) => {
       const { snapshot, scrollPositions } = view;
+      const target = visibleTrayContent();
+      if (!target) return;
+      const targetBounds = target.getBoundingClientRect();
+      const trayBounds = tray.getBoundingClientRect();
       const layer = document.createElement('div');
       layer.inert = true;
       layer.setAttribute('aria-hidden', 'true');
       Object.assign(layer.style, {
-        position: 'absolute', inset: '0', overflow: 'hidden',
-        pointerEvents: 'none', zIndex: '2', borderRadius: 'inherit',
+        position: 'absolute', overflow: 'hidden',
+        top: `${targetBounds.top - trayBounds.top}px`,
+        left: `${targetBounds.left - trayBounds.left}px`,
+        width: `${targetBounds.width}px`,
+        bottom: `${trayBounds.bottom - targetBounds.bottom}px`,
+        pointerEvents: 'none', zIndex: '2', background: 'var(--header)',
       });
+      snapshot.style.top = '0';
+      snapshot.style.left = '0';
       view.layer = layer;
       layer.append(snapshot);
       tray.append(layer);
@@ -156,22 +186,18 @@
         copy.scrollTop = top;
         copy.scrollLeft = left;
       });
-      const animation = snapshot.animate([{ opacity: 1 }, { opacity: 0 }], timing);
+      // Keep the incoming content opaque. Fading an opaque outgoing layer
+      // over it blends the two views without dimming their shared icons.
+      const animation = layer.animate([{ opacity: 1 }, { opacity: 0 }], timing);
       animation.onfinish = () => layer.remove();
       viewFadeAnimations.push(animation);
-    });
-    const content = [types, meals, added].find((element) => !element.hidden);
-    [titleLabel, content].filter(Boolean).forEach((element) => {
-      viewFadeAnimations.push(element.animate([{ opacity: 0 }, { opacity: 1 }], timing));
     });
     const height = tray.getBoundingClientRect().height;
     if (Math.abs(height - previousHeight) < 1) return;
     // Animate the constraints too, so the destination view's minimum or maximum
     // cannot snap the sheet to its final height before the animation finishes.
     const frame = (value) => ({ height: `${value}px`, minHeight: `${value}px`, maxHeight: `${value}px` });
-    heightAnimation = tray.animate([frame(previousHeight), frame(height)], {
-      duration: 220, easing: 'cubic-bezier(.2, .8, .2, 1)',
-    });
+    heightAnimation = tray.animate([frame(previousHeight), frame(height)], trayTransitionTiming);
   }
 
   function retainReviewHeight() {
@@ -613,7 +639,7 @@
     added.hidden = false;
     types.hidden = true;
     dateTrigger.hidden = true;
-    closeButton.hidden = !kind;
+    closeButton.hidden = false;
     addedFilter.hidden = kind !== 'meal';
     if (kind === 'meal') addedFilter.prepend(titleLabel);
     addedChevron.toggleAttribute('hidden', kind !== 'meal');
@@ -720,19 +746,16 @@
   function animateAddedModeChange(change) {
     addedModeAnimations.forEach((animation) => animation.cancel());
     addedModeAnimations = [];
-    const previousClose = closeButton.getBoundingClientRect();
     change();
     if (reducedMotion.matches) return;
+    fadeTrayHeading();
     const timing = { duration: 200, easing: 'cubic-bezier(.2, .8, .2, 1)' };
     const animate = (element, frames) => {
       if (element.getBoundingClientRect().width) addedModeAnimations.push(element.animate(frames, timing));
     };
-    animate(titleLabel, [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }]);
-    [back, addedConfirm, addedAction, ...addedItems.querySelectorAll('[data-added-key]')].forEach((element) => {
+    [addedAction, ...addedItems.querySelectorAll('[data-added-key]')].forEach((element) => {
       animate(element, [{ opacity: 0, transform: 'scale(.75)' }, { opacity: 1, transform: 'scale(1)' }]);
     });
-    const currentClose = closeButton.getBoundingClientRect();
-    animate(closeButton, [{ transform: `translateX(${previousClose.left - currentClose.left}px)` }, { transform: 'translateX(0)' }]);
   }
 
   addedConfirm.addEventListener('click', () => {

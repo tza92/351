@@ -63,7 +63,7 @@
             <svg class="menu-lines" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5H21" vector-effect="non-scaling-stroke"/><path d="M9 16.5H21" stroke-width="2.1" vector-effect="non-scaling-stroke"/></svg>
           </button>
         </div>
-        <div id="calendar-dropdown" class="calendar-dropdown" role="dialog" aria-label="Choose date" hidden>
+        <dialog id="calendar-dropdown" class="calendar-dropdown" aria-label="Choose date" hidden>
           <div class="calendar-heading">
             <button class="calendar-previous" type="button" aria-label="Previous month"><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></button>
             <h2 id="calendar-month" aria-live="polite"></h2>
@@ -74,22 +74,22 @@
             <div class="calendar-days" role="grid" aria-labelledby="calendar-month"></div>
           </div>
           <div class="calendar-footer">
-            <div class="calendar-filters" role="group" aria-label="Calendar filters">
-              <button class="calendar-filter calendar-filter-completed" type="button" aria-label="Completed" aria-pressed="true" title="Completed">
-                <svg class="icon" aria-hidden="true"><use href="#check"/></svg>
-              </button>
-              <button class="calendar-filter calendar-filter-incomplete" type="button" aria-label="Not completed" aria-pressed="true" title="Not completed">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/></svg>
-              </button>
+            <div class="calendar-filters">
+              <button class="calendar-filter" type="button" aria-expanded="false" aria-haspopup="dialog" aria-controls="calendar-filter-popover">Filter</button>
+              <dialog id="calendar-filter-popover" class="calendar-filter-popover" aria-label="Show days">
+                <div class="calendar-filter-options" role="listbox" aria-label="Show days">
+                  <button class="calendar-filter-option" type="button" data-filter="all" role="option" aria-selected="true" tabindex="0"><span>Show all days</span><svg class="icon" aria-hidden="true"><use href="#check"/></svg></button>
+                  <button class="calendar-filter-option" type="button" data-filter="logged" role="option" aria-selected="false" tabindex="-1"><span>Show days with entries</span><svg class="icon" aria-hidden="true"><use href="#check"/></svg></button>
+                  <button class="calendar-filter-option" type="button" data-filter="empty" role="option" aria-selected="false" tabindex="-1"><span>Show days without entries</span><svg class="icon" aria-hidden="true"><use href="#check"/></svg></button>
+                </div>
+              </dialog>
             </div>
             <div class="calendar-today-actions">
-              <button class="calendar-today" type="button">Today</button>
-              <button class="calendar-jump" type="button" aria-label="Show today in calendar" title="Show today in calendar">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
-              </button>
+              <button class="calendar-today" type="button">Jump to Today</button>
+              <button class="calendar-confirm" type="button">Ok</button>
             </div>
           </div>
-        </div>
+        </dialog>
         <div class="week-clip">
         <div class="week" aria-label="Weekly activity">
           <button class="day day--missed" type="button" aria-label="Monday, not completed" aria-pressed="false">
@@ -274,10 +274,12 @@
               <svg class="menu-lines" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5H21" vector-effect="non-scaling-stroke"/><path d="M9 16.5H21" stroke-width="2.1" vector-effect="non-scaling-stroke"/></svg>
             </button>
           </div>
-          <label class="menu-search">
+          <form class="menu-search" role="search" aria-label="Menu search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
-            <input id="menu-search" type="search" placeholder="Search dining menu" aria-label="Search dining menu" autocomplete="off">
-          </label>
+            <input id="menu-search" type="search" placeholder="Search dining menu" aria-label="Search dining menu" autocomplete="off" enterkeyhint="search">
+            <button class="menu-search-clear" type="button" aria-label="Clear search" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+            <button class="menu-search-submit" type="submit" hidden>Search</button>
+          </form>
         </header>
         <section aria-labelledby="menu-section-title">
           <div class="menu-date-picker">

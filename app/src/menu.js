@@ -22,6 +22,9 @@
   const menuSelectionCancel = menuSelection.querySelector('.menu-selection-cancel');
   const mealCloseButton = mealSheet.querySelector('.add-meal-close');
   const search = document.querySelector('#menu-search');
+  const searchForm = search.closest('form');
+  const clearSearch = searchForm.querySelector('.menu-search-clear');
+  const submitSearch = searchForm.querySelector('.menu-search-submit');
   const list = document.querySelector('.menu-foods');
   const empty = document.querySelector('.menu-empty');
   const notice = document.querySelector('.menu-notice');
@@ -1175,6 +1178,8 @@
   }
 
   function filterFoods() {
+    clearSearch.hidden = !search.value;
+    submitSearch.hidden = !search.value.trim();
     foodAnimation?.cancel();
     const query = search.value.trim().toLocaleLowerCase();
     const matches = (food) => food.name.toLocaleLowerCase().includes(query);
@@ -1247,7 +1252,7 @@
         const title = document.createElement('h4');
         title.id = `${sectionId}-ingredients`;
         title.className = 'menu-ingredients-heading';
-        title.textContent = item.id === 'drink-station' ? `${builder.name} - pick your add-ins` : `${builder.name} - pick your ingredients`;
+        title.textContent = item.id === 'drink-station' ? `${builder.name} - Pick your add-ins` : `${builder.name} - Pick your ingredients`;
         section.setAttribute('aria-labelledby', title.id);
         section.append(title, createFoodList(ingredients));
         content.append(section);
@@ -1289,6 +1294,47 @@
   }
 
   search.addEventListener('input', filterFoods);
+  searchForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    filterFoods();
+    search.blur();
+  });
+  clearSearch.addEventListener('click', () => {
+    search.value = '';
+    filterFoods();
+    search.focus({ preventScroll: true });
+  });
+  search.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      search.blur();
+    }
+  });
+
+  // Mobile keyboards can cover the layout viewport without resizing it.
+  // Keep the scrolling menu (including its last result) inside the visible area.
+  function syncSearchViewport() {
+    const viewport = window.visualViewport;
+    if (!viewport || viewport.scale !== 1) return;
+    if (document.activeElement !== search) {
+      menuContent.style.removeProperty('max-height');
+      mealSheet.style.removeProperty('height');
+      return;
+    }
+    mealSheet.style.height = `${viewport.height}px`;
+    const top = menuContent.getBoundingClientRect().top;
+    menuContent.style.maxHeight = `${Math.max(0, viewport.offsetTop + viewport.height - top)}px`;
+    const field = searchForm.getBoundingClientRect();
+    const bottom = menuContent.getBoundingClientRect().bottom;
+    if (field.bottom > bottom) menuContent.scrollTop += field.bottom - bottom + 8;
+    else if (field.top < top) menuContent.scrollTop -= top - field.top + 8;
+  }
+  search.addEventListener('focus', () => requestAnimationFrame(syncSearchViewport));
+  search.addEventListener('blur', syncSearchViewport);
+  window.visualViewport?.addEventListener('resize', syncSearchViewport);
+  window.visualViewport?.addEventListener('scroll', syncSearchViewport);
+  window.addEventListener('resize', syncSearchViewport);
 
   // Emulate a horizontal swipe with the preview's mouse cursor.
   let stationSwipe = null;

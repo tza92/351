@@ -50,6 +50,186 @@
   let editTrigger;
   let pendingLogKind = null;
   const expandedGroups = new Map();
+  const selectedDeletes = new Set();
+  let selectingDeletes = false;
+  let deleteHold;
+  let heldDeleteButton;
+  let deleteTrigger;
+  const deleteSelection = document.querySelector('.menu-selection').cloneNode(true);
+  deleteSelection.className = 'track-selection';
+  deleteSelection.setAttribute('aria-label', 'Delete item selection');
+  deleteSelection.querySelectorAll('[class]').forEach((element) => {
+    element.setAttribute('class', element.getAttribute('class').replaceAll('menu-selection', 'track-selection'));
+  });
+  const trackHeader = content.querySelector('.track-header');
+  const dateRow = content.querySelector('.track-date-row');
+  const report = content.querySelector('.track-report');
+  function syncDateBarSticky() {
+    const reportTop = report.getBoundingClientRect().top + parseFloat(getComputedStyle(report).paddingTop);
+    dateRow.classList.toggle('is-stuck', !report.hidden && content.scrollTop > 0
+      && reportTop <= content.getBoundingClientRect().top);
+    if (selectingDeletes) syncDeleteBarPlacement();
+  }
+  content.addEventListener('scroll', syncDateBarSticky, { passive: true });
+  const dateBarResize = new ResizeObserver(syncDateBarSticky);
+  dateBarResize.observe(content);
+  dateBarResize.observe(trackHeader);
+  let replacingDate = false;
+  trackHeader.prepend(deleteSelection);
+  const deleteCount = deleteSelection.querySelector('.track-selection-count');
+  const deleteDone = deleteSelection.querySelector('.track-selection-done');
+  deleteDone.querySelector('use').setAttribute('href', '#check');
+  const deleteCancel = deleteSelection.querySelector('.track-selection-cancel');
+  const deleteId = (entry) => JSON.stringify([entry.date, entry.key]);
+  let deleteExitAnimation;
+  function syncDeleteBarHeight() {
+    if (deleteExitAnimation) return;
+    const height = replacingDate ? dateRow.offsetHeight : trackHeader.offsetHeight;
+    content.style.setProperty('--track-selection-height', `${height}px`);
+  }
+  const deleteBarResize = new ResizeObserver(syncDeleteBarHeight);
+  deleteBarResize.observe(trackHeader);
+  deleteBarResize.observe(dateRow);
+
+  function syncDeleteBarPlacement() {
+    replacingDate = selectingDeletes && dateRow.classList.contains('is-stuck');
+    content.classList.toggle('is-selecting-date', replacingDate);
+    const host = replacingDate ? dateRow : trackHeader;
+    if (deleteSelection.parentElement !== host) {
+      const focused = deleteSelection.contains(document.activeElement) ? document.activeElement : null;
+      if (!deleteSelection.hidden) deleteSelection.classList.add('is-handing-off');
+      host.prepend(deleteSelection);
+      focused?.focus({ preventScroll: true });
+    }
+    [...dateRow.children].filter((element) => element !== deleteSelection)
+      .forEach((element) => { element.inert = replacingDate; });
+    syncDeleteBarHeight();
+  }
+
+  function syncDeleteSelection() {
+    if (!deleteExitAnimation) {
+      deleteCount.textContent = `${selectedDeletes.size} Selected`;
+      deleteDone.disabled = selectedDeletes.size === 0;
+      deleteDone.setAttribute('aria-label', `Delete ${selectedDeletes.size} selected items`);
+    }
+    content.querySelectorAll('.track-delete').forEach((button) => {
+      const checked = selectedDeletes.has(button.dataset.deleteId);
+      const name = button.dataset.entryName;
+      button.setAttribute('aria-label', selectingDeletes ? `${checked ? 'Deselect' : 'Select'} ${name}` : `Delete ${name}`);
+      if (selectingDeletes) button.setAttribute('aria-pressed', String(checked));
+      else button.removeAttribute('aria-pressed');
+      button.querySelector('use').setAttribute('href', selectingDeletes ? '#check' : '#delete');
+    });
+  }
+
+  function cancelDeleteHold() {
+    clearTimeout(deleteHold?.timer);
+    deleteHold = undefined;
+  }
+
+  function setDeleteSelection(enabled, restoreFocus = false) {
+    cancelDeleteHold();
+    const fadeOut = !enabled && selectingDeletes && !content.hidden
+      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const bar = deleteSelection.querySelector('.track-selection-bar');
+    const outgoingOpacity = getComputedStyle(bar).opacity;
+    deleteExitAnimation?.cancel();
+    deleteExitAnimation = undefined;
+    deleteSelection.classList.remove('is-closing');
+    deleteSelection.inert = false;
+    deleteSelection.removeAttribute('aria-hidden');
+    selectingDeletes = enabled;
+    selectedDeletes.clear();
+    content.classList.toggle('is-selecting', enabled);
+    deleteSelection.classList.remove('is-handing-off');
+    syncDateBarSticky();
+    if (fadeOut) {
+      replacingDate = false;
+      content.classList.remove('is-selecting-date');
+      [...dateRow.children].filter((element) => element !== deleteSelection)
+        .forEach((element) => { element.inert = false; });
+      deleteSelection.classList.add('is-closing');
+      deleteSelection.inert = true;
+      deleteSelection.setAttribute('aria-hidden', 'true');
+      const animation = bar.animate([{ opacity: outgoingOpacity }, { opacity: 0 }], {
+        duration: 180, easing: 'ease-out', fill: 'forwards',
+      });
+      deleteExitAnimation = animation;
+      animation.finished.then(() => {
+        if (deleteExitAnimation !== animation) return;
+        deleteSelection.hidden = true;
+        deleteExitAnimation = undefined;
+        animation.cancel();
+        deleteSelection.classList.remove('is-closing');
+        deleteSelection.inert = false;
+        deleteSelection.removeAttribute('aria-hidden');
+        syncDeleteBarPlacement();
+        syncDeleteSelection();
+      }, () => {});
+    } else {
+      deleteSelection.hidden = true;
+      syncDeleteBarPlacement();
+      deleteSelection.hidden = !enabled;
+    }
+    [...trackHeader.children].filter((element) => element !== deleteSelection && element.id !== 'track-title')
+      .forEach((element) => { element.inert = enabled; });
+    syncDeleteSelection();
+    if (restoreFocus) {
+      const target = deleteTrigger?.isConnected ? deleteTrigger : content.querySelector('.track-delete, .track-add');
+      target?.focus({ preventScroll: true });
+    }
+  }
+  deleteCancel.addEventListener('click', () => setDeleteSelection(false, true));
+  deleteDone.addEventListener('click', () => {
+    if (!selectingDeletes || !selectedDeletes.size) return;
+    reportDates().forEach((date) => {
+      const log = dayLog(date);
+      log.entries = log.entries.filter((entry) => !selectedDeletes.has(deleteId({ ...entry, date })));
+    });
+    persist();
+    setDeleteSelection(false);
+    render();
+    content.querySelector('.track-delete, .track-add')?.focus({ preventScroll: true });
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && selectingDeletes && !document.querySelector('dialog[open]')) {
+      event.preventDefault();
+      setDeleteSelection(false, true);
+    }
+  });
+  content.addEventListener('pointerdown', (event) => {
+    cancelDeleteHold();
+    heldDeleteButton = undefined;
+    const button = event.target.closest('.track-delete');
+    if (!button || event.button !== 0 || !event.isPrimary || selectingDeletes) return;
+    deleteHold = {
+      id: event.pointerId, x: event.clientX, y: event.clientY,
+      timer: setTimeout(() => {
+        cancelDeleteHold();
+        if (!button.isConnected || content.hidden) return;
+        deleteTrigger = button;
+        setDeleteSelection(true);
+        selectedDeletes.add(button.dataset.deleteId);
+        syncDeleteSelection();
+        heldDeleteButton = button;
+      }, 500),
+    };
+  });
+  window.addEventListener('pointermove', (event) => {
+    if (deleteHold?.id === event.pointerId
+      && Math.hypot(event.clientX - deleteHold.x, event.clientY - deleteHold.y) > 10) cancelDeleteHold();
+  }, { passive: true });
+  ['pointerup', 'pointercancel'].forEach((type) => window.addEventListener(type, (event) => {
+    if (deleteHold?.id === event.pointerId) cancelDeleteHold();
+  }));
+  window.addEventListener('blur', cancelDeleteHold);
+  content.addEventListener('scroll', cancelDeleteHold, { passive: true });
+  content.addEventListener('click', (event) => {
+    if (!heldDeleteButton || event.detail === 0) return;
+    heldDeleteButton = undefined;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
   let logs = {};
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
@@ -153,7 +333,7 @@
       groups.get(label).push(entry);
     });
     groups.forEach((items, label) => {
-      if (kind === 'meal') items.sort((a, b) =>
+      items.sort((a, b) =>
         foodOrder.compare(a.ingredientGroup?.name || a.name, b.ingredientGroup?.name || b.name)
         || foodOrder.compare(a.name, b.name)
         || foodOrder.compare(a.key, b.key));
@@ -257,10 +437,14 @@
         serving.textContent = entry.quantity === 1 ? entry.serving : `${number(entry.quantity)} servings · ${entry.serving}`;
         text.append(name, serving);
         const button = document.createElement('button');
-        button.className = 'track-edit';
+        button.className = 'food-quantity track-edit';
         button.type = 'button';
         button.setAttribute('aria-label', `Edit ${entry.name}`);
         button.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#edit"/></svg>';
+        const amount = document.createElement('span');
+        amount.className = 'food-quantity-value';
+        amount.textContent = number(entry.quantity);
+        button.prepend(amount);
         button.addEventListener('click', () => {
           editing = entry;
           editTrigger = button;
@@ -273,9 +457,18 @@
         const remove = document.createElement('button');
         remove.className = 'track-delete';
         remove.type = 'button';
+        remove.dataset.deleteId = deleteId(entry);
+        remove.dataset.entryName = entry.name;
         remove.setAttribute('aria-label', `Delete ${entry.name}`);
         remove.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#delete"/></svg>';
-        remove.addEventListener('click', () => {
+        remove.addEventListener('click', (event) => {
+          if (selectingDeletes) {
+            const id = deleteId(entry);
+            if (selectedDeletes.has(id)) selectedDeletes.delete(id);
+            else selectedDeletes.add(id);
+            syncDeleteSelection();
+            return;
+          }
           const index = [...itemsPanel.querySelectorAll('.track-delete')].indexOf(remove);
           const log = dayLog(entry.date);
           log.entries = log.entries.filter((item) => item.key !== entry.key);
@@ -310,6 +503,7 @@
       });
       target.append(group);
     });
+    syncDeleteSelection();
   }
 
   function syncSummaryIndicator(animate) {
@@ -428,6 +622,7 @@
   }
   function selectPeriod(next) {
     if (next === period) return;
+    setDeleteSelection(false);
     periodTabs.classList.add('is-switching');
     const direction = next === 'week' ? 1 : -1;
     period = next;
@@ -589,6 +784,7 @@
     button.addEventListener('click', () => startAdd(button.dataset.trackAdd));
   });
   window.addEventListener('hashchange', () => {
+    setDeleteSelection(false);
     periodTabs.classList.remove('is-switching');
     if (location.hash !== '#menu') pendingLogKind = null;
   });
@@ -632,6 +828,7 @@
   });
   document.addEventListener('nutrition:datechange', (event) => {
     const changed = selected !== event.detail.date;
+    if (changed) setDeleteSelection(false);
     selected = event.detail.date;
     status.textContent = '';
     if (changed) renderDateChange();

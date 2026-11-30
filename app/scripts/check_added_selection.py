@@ -110,19 +110,19 @@ async def main():
                 const tray = document.querySelector('#add-tray');
                 const height = tray.getBoundingClientRect().height;
                 tray.querySelector('.add-tray-added-cancel').click();
-                const animations = tray.querySelector('#add-tray-title-label').getAnimations();
+                const animations = tray.querySelector('.add-tray-title-control').getAnimations();
                 return { height, after: tray.getBoundingClientRect().height,
                     durations: animations.map(a => a.effect.getTiming().duration) };
             }''')
             assert abs(result['height'] - result['after']) < 1
-            assert result['durations'] == ([200] if motion == 'no-preference' else []), result
+            assert result['durations'] == ([220] if motion == 'no-preference' else []), result
             await page.evaluate("Promise.all(document.querySelector('#add-tray').getAnimations({subtree:true}).map(a => a.finished.catch(() => {})))")
             result = await page.evaluate('''() => {
                 const tray = document.querySelector('#add-tray');
                 tray.querySelector('.add-tray-close').click();
-                return tray.querySelector('#add-tray-title-label').getAnimations().map(a => a.effect.getTiming().duration);
+                return tray.querySelector('.add-tray-title-control').getAnimations().map(a => a.effect.getTiming().duration);
             }''')
-            assert result == ([200] if motion == 'no-preference' else []), result
+            assert result == ([220] if motion == 'no-preference' else []), result
             # Interrupting an entry transition must not leave stale transforms or faded text.
             await page.evaluate('''() => {
                 const tray = document.querySelector('#add-tray');

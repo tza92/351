@@ -138,6 +138,10 @@ body {
   clip-path: inset(0);
 }
 
+.screen.modal-open .safe-area-top {
+  box-shadow: none;
+}
+
 .screen[data-sheet-surface] .safe-area-bottom {
   background: var(--sheet-surface);
 }

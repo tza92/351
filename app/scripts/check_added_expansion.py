@@ -79,18 +79,36 @@ async def main():
                     frames = await page.locator(f'[data-added-meal="{meal}"]').evaluate('''el => {
                         el.click();
                         const tray = document.querySelector('#add-tray');
-                        const content = document.querySelector('#add-tray-added');
-                        if (!content.getAnimations().some(a => a.effect.getKeyframes()[0].opacity === '0')) {
-                            throw new Error('Missing content fade');
+                        const content = document.querySelector('#add-tray-added-items');
+                        if (getComputedStyle(content).opacity !== '1' || content.getAnimations().length) {
+                            throw new Error('Incoming content must remain opaque');
                         }
                         const snapshots = [...tray.querySelectorAll('[data-tray-snapshot]')];
-                        if (snapshots.length !== 2 || snapshots.some(el => !el.inert || el.querySelector('[id]'))) {
+                        if (snapshots.length !== 1 || snapshots.some(el => !el.inert || el.querySelector('[id]'))) {
                             throw new Error('Missing inert outgoing view or duplicate IDs');
                         }
-                        if (snapshots.some(el => !el.getAnimations().some(a => a.effect.getKeyframes()[1].opacity === '0'))) {
-                            throw new Error('Outgoing content must fade out alongside incoming content');
+                        const heading = tray.querySelector('.add-tray-title-control');
+                        if (!heading.getAnimations().some(a => a.effect.getKeyframes()[0].opacity === '0')) {
+                            throw new Error('Top bar must use a normal fade');
+                        }
+                        if (tray.querySelector('.add-tray-close').getAnimations().length
+                            || tray.querySelector('.add-tray-heading').getAnimations().length) {
+                            throw new Error('Persistent X must remain opaque');
+                        }
+                        if (snapshots.some(el => !el.parentElement.getAnimations().some(a => a.effect.getKeyframes()[1].opacity === '0'))) {
+                            throw new Error('Outgoing layers must fade over incoming content');
+                        }
+                        if (snapshots.some(el => el.querySelector('.add-tray-added-cancel'))) {
+                            throw new Error('Persistent footer must not be duplicated');
                         }
                         const animation = tray.getAnimations().find(a => a.effect.getKeyframes()[0].height);
+                        const transitions = [animation, ...heading.getAnimations(),
+                            ...snapshots.flatMap(el => el.parentElement.getAnimations())];
+                        const timing = animation.effect.getTiming();
+                        if (transitions.some(a => a.effect.getTiming().duration !== timing.duration
+                            || a.effect.getTiming().easing !== timing.easing)) {
+                            throw new Error('Tray height, top bar, and content must share transition timing');
+                        }
                         return animation.effect.getKeyframes().map(frame => parseFloat(frame.height));
                     }''')
                     assert (frames[1] > frames[0]) == growing, frames
@@ -105,8 +123,9 @@ async def main():
                 await tray.locator('.add-tray-added-filter').click()
                 assert await page.locator('[data-added-meal="Lunch"]').evaluate('''el => {
                     el.click();
-                    return document.querySelector('#add-tray-added').getAnimations()
-                        .some(a => a.effect.getKeyframes()[0].opacity === '0');
+                    return [...document.querySelectorAll('[data-tray-snapshot]')]
+                        .some(el => el.isConnected && el.parentElement.getAnimations()
+                            .some(a => a.effect.getKeyframes()[1].opacity === '0'));
                 }''')
                 print(f'PASS {width}px, grouped={grouped}: fourth item preview, expansion limit, scrolling, footer, collapse, touch.')
                 await page.close()
