@@ -1,4 +1,4 @@
-"""Added Meals starts at four items and expands before scrolling its list."""
+"""Added Meals previews its fourth item and expands before scrolling its list."""
 import asyncio
 from pathlib import Path
 from playwright.async_api import async_playwright
@@ -35,8 +35,11 @@ async def main():
                 content = page.locator('#add-tray-added-items')
                 initial = (await tray.bounding_box())['height']
                 bounds = await content.bounding_box()
+                third = await content.locator('.add-tray-item').nth(2).bounding_box()
                 fourth = await content.locator('.add-tray-item').nth(3).bounding_box()
-                assert abs(bounds['y'] + bounds['height'] - fourth['y'] - fourth['height']) < 2
+                fold = bounds['y'] + bounds['height']
+                assert third['y'] + third['height'] < fold
+                assert abs(fold - fourth['y'] - fourth['height'] / 2) < 2
                 assert await content.evaluate("el => getComputedStyle(el).scrollbarWidth === 'none'")
                 await tray.locator('#add-tray-title').hover()
                 await page.mouse.wheel(0, 100)
@@ -69,7 +72,43 @@ async def main():
                 await tray.locator('.add-tray-added-filter').click()
                 await tray.locator('[data-added-meal="Lunch"]').click()
                 assert abs((await tray.bounding_box())['height'] - baseline) < 1
-                print(f'PASS {width}px, grouped={grouped}: four initial items, expansion limit, scrolling, footer, collapse, touch.')
+                await page.emulate_media(reduced_motion='no-preference')
+                # Both growing and shrinking keep the bottom edge anchored.
+                for meal, growing in [('All', True), ('Lunch', False)]:
+                    await tray.locator('.add-tray-added-filter').click()
+                    frames = await page.locator(f'[data-added-meal="{meal}"]').evaluate('''el => {
+                        el.click();
+                        const tray = document.querySelector('#add-tray');
+                        const content = document.querySelector('#add-tray-added');
+                        if (!content.getAnimations().some(a => a.effect.getKeyframes()[0].opacity === '0')) {
+                            throw new Error('Missing content fade');
+                        }
+                        const snapshots = [...tray.querySelectorAll('[data-tray-snapshot]')];
+                        if (snapshots.length !== 2 || snapshots.some(el => !el.inert || el.querySelector('[id]'))) {
+                            throw new Error('Missing inert outgoing view or duplicate IDs');
+                        }
+                        if (snapshots.some(el => !el.getAnimations().some(a => a.effect.getKeyframes()[1].opacity === '0'))) {
+                            throw new Error('Outgoing content must fade out alongside incoming content');
+                        }
+                        const animation = tray.getAnimations().find(a => a.effect.getKeyframes()[0].height);
+                        return animation.effect.getKeyframes().map(frame => parseFloat(frame.height));
+                    }''')
+                    assert (frames[1] > frames[0]) == growing, frames
+                    await page.wait_for_timeout(80)
+                    during = await tray.bounding_box()
+                    assert min(frames) < during['height'] < max(frames), (frames, during)
+                    assert abs(during['y'] + during['height'] - 844) < 1
+                    await page.wait_for_timeout(200)
+                    assert abs((await tray.bounding_box())['height'] - frames[1]) < 1
+                    assert await tray.locator('[data-tray-snapshot]').count() == 0
+                # A filter refresh still fades when its height stays the same.
+                await tray.locator('.add-tray-added-filter').click()
+                assert await page.locator('[data-added-meal="Lunch"]').evaluate('''el => {
+                    el.click();
+                    return document.querySelector('#add-tray-added').getAnimations()
+                        .some(a => a.effect.getKeyframes()[0].opacity === '0');
+                }''')
+                print(f'PASS {width}px, grouped={grouped}: fourth item preview, expansion limit, scrolling, footer, collapse, touch.')
                 await page.close()
         await browser.close()
 

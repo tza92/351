@@ -1408,10 +1408,6 @@ button:disabled {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  #add-tray-meals:not([hidden]) {
-    animation: add-tray-options-fade 220ms ease-out both;
-  }
-
   .add-tray[open] {
     animation: add-tray-in 220ms cubic-bezier(.2, .8, .2, 1) both;
   }
@@ -1432,11 +1428,6 @@ button:disabled {
   .add-tray.is-closing::backdrop {
     animation: add-tray-dim 160ms ease-in reverse both;
   }
-}
-
-@keyframes add-tray-options-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
 }
 
 @keyframes add-tray-in {
@@ -1800,8 +1791,7 @@ apple-keyboard { display: none; }
 }
 
 .menu-content.is-vending .menu-calendar-toggle,
-.menu-content.is-vending .menu-date,
-.menu-content.is-vending #menu-title .title-chevron { display: none; }
+.menu-content.is-vending .menu-date { display: none; }
 .menu-content.is-vending #menu-title .meal-picker-toggle:disabled { color: inherit; opacity: 1; cursor: default; }
 .add-meal-dialog .menu-content.is-vending > section > .meal-picker { display: none; }
 
@@ -3255,3 +3245,9 @@ apple-keyboard { display: none; }
     box-shadow: 0 1px 3px #00000029;
   }
 }
+
+#meal-picker-menu { width: min(240px, calc(100vw - 48px)); overflow: hidden; }
+#menu-dining-options, #menu-vending-options, #menu-venue-options, #menu-other-options { display: grid; gap: 4px; }
+.menu-other-toggle > .icon, .menu-vending-other > .icon, .menu-venue-other > .icon { transform: rotate(-90deg); }
+
+#menu-other-options [aria-checked="true"] > .icon { transform: rotate(90deg); }

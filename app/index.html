@@ -255,11 +255,19 @@
                   <svg class="icon title-chevron" aria-hidden="true"><use href="#expand-more"/></svg>
                 </button>
               </h1>
-              <div id="meal-picker-menu" class="meal-picker-menu" role="menu" aria-label="Choose meal" hidden>
+              <div id="meal-picker-menu" class="meal-picker-menu" role="menu" aria-label="Choose menu" hidden>
+                <div id="menu-dining-options" role="group" aria-label="Dining menus">
                 <button type="button" data-meal="Breakfast" role="menuitemradio" aria-checked="true" tabindex="-1"><span>Breakfast</span><svg class="icon" aria-hidden="true"><use href="#check"/></svg></button>
                 <button type="button" data-meal="Lunch" role="menuitemradio" aria-checked="false" tabindex="-1"><span>Lunch</span><svg class="icon" aria-hidden="true"><use href="#check"/></svg></button>
                 <button type="button" data-meal="Dinner" role="menuitemradio" aria-checked="false" tabindex="-1"><span>Dinner</span><svg class="icon" aria-hidden="true"><use href="#check"/></svg></button>
                 <button type="button" data-meal="All" role="menuitemradio" aria-checked="false" tabindex="-1"><span>All</span><svg class="icon" aria-hidden="true"><use href="#check"/></svg></button>
+                <button class="menu-other-toggle" type="button" role="menuitem" aria-expanded="false" aria-controls="menu-other-options" tabindex="-1"><span>Other</span><svg class="icon" aria-hidden="true"><use href="#expand-more"/></svg></button>
+                </div>
+                <div id="menu-venue-options" role="group" aria-label="Current venue" hidden></div>
+                <div id="menu-vending-options" role="group" aria-label="Vending machines" hidden></div>
+                <div id="menu-other-options" role="group" aria-label="Other menus" hidden>
+
+                </div>
               </div>
             </div>
             <button class="filter-button" type="button" aria-label="App options" aria-haspopup="dialog" aria-expanded="false" aria-controls="app-sidebar">

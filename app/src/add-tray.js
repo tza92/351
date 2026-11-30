@@ -87,7 +87,92 @@
   let reviewCollapsedHeight = 0;
   let openingFrame;
   let openingAnimation;
+  let heightAnimation;
+  let viewFadeAnimations = [];
+  let outgoingView = [];
   let reviewMinHeight = 0;
+
+  function captureOutgoingView() {
+    const trayBounds = tray.getBoundingClientRect();
+    const content = [types, meals, added].find((element) => !element.hidden);
+    return [titleLabel, content].filter(Boolean).map((element) => {
+      const bounds = element.getBoundingClientRect();
+      const snapshot = element.cloneNode(true);
+      const originals = [element, ...element.querySelectorAll('*')];
+      const copies = [snapshot, ...snapshot.querySelectorAll('*')];
+      const scrollPositions = [];
+      originals.forEach((original, index) => {
+        const copy = copies[index];
+        const style = getComputedStyle(original);
+        // Freeze the old view before its IDs and layout context change.
+        copy.style.cssText = [...style].map((property) => `${property}:${style.getPropertyValue(property)};`).join('');
+        copy.style.animation = 'none';
+        copy.style.transition = 'none';
+        copy.removeAttribute('id');
+        if (original.scrollTop || original.scrollLeft) {
+          scrollPositions.push({ copy, top: original.scrollTop, left: original.scrollLeft });
+        }
+      });
+      snapshot.inert = true;
+      snapshot.setAttribute('aria-hidden', 'true');
+      snapshot.dataset.traySnapshot = '';
+      Object.assign(snapshot.style, {
+        position: 'absolute', inset: 'auto', margin: '0',
+        top: `${bounds.top - trayBounds.top}px`, left: `${bounds.left - trayBounds.left}px`,
+        width: `${bounds.width}px`, height: `${bounds.height}px`, boxSizing: 'border-box',
+        pointerEvents: 'none', zIndex: '2', overflow: 'hidden',
+      });
+      return { snapshot, scrollPositions };
+    });
+  }
+
+  function beginHeightChange() {
+    const height = tray.open ? tray.getBoundingClientRect().height : 0;
+    heightAnimation?.cancel();
+    heightAnimation = undefined;
+    viewFadeAnimations.forEach((animation) => animation.cancel());
+    viewFadeAnimations = [];
+    outgoingView.forEach(({ snapshot, layer }) => { snapshot.remove(); layer?.remove(); });
+    outgoingView = height && !reducedMotion.matches ? captureOutgoingView() : [];
+    return height;
+  }
+
+  function animateHeightChange(previousHeight) {
+    if (!previousHeight || !tray.open || reducedMotion.matches) return;
+    const timing = { duration: 160, easing: 'ease-in-out' };
+    outgoingView.forEach((view) => {
+      const { snapshot, scrollPositions } = view;
+      const layer = document.createElement('div');
+      layer.inert = true;
+      layer.setAttribute('aria-hidden', 'true');
+      Object.assign(layer.style, {
+        position: 'absolute', inset: '0', overflow: 'hidden',
+        pointerEvents: 'none', zIndex: '2', borderRadius: 'inherit',
+      });
+      view.layer = layer;
+      layer.append(snapshot);
+      tray.append(layer);
+      scrollPositions.forEach(({ copy, top, left }) => {
+        copy.scrollTop = top;
+        copy.scrollLeft = left;
+      });
+      const animation = snapshot.animate([{ opacity: 1 }, { opacity: 0 }], timing);
+      animation.onfinish = () => layer.remove();
+      viewFadeAnimations.push(animation);
+    });
+    const content = [types, meals, added].find((element) => !element.hidden);
+    [titleLabel, content].filter(Boolean).forEach((element) => {
+      viewFadeAnimations.push(element.animate([{ opacity: 0 }, { opacity: 1 }], timing));
+    });
+    const height = tray.getBoundingClientRect().height;
+    if (Math.abs(height - previousHeight) < 1) return;
+    // Animate the constraints too, so the destination view's minimum or maximum
+    // cannot snap the sheet to its final height before the animation finishes.
+    const frame = (value) => ({ height: `${value}px`, minHeight: `${value}px`, maxHeight: `${value}px` });
+    heightAnimation = tray.animate([frame(previousHeight), frame(height)], {
+      duration: 220, easing: 'cubic-bezier(.2, .8, .2, 1)',
+    });
+  }
 
   function retainReviewHeight() {
     if (!tray.open || quickAdd || reviewMinHeight > 0) return;
@@ -199,9 +284,11 @@
     const previousHeight = tray.getBoundingClientRect().height;
     const expanded = tray.classList.contains('is-expanded');
     const rows = [...addedItems.querySelectorAll('.add-tray-item')];
-    const fourth = rows[Math.min(3, rows.length - 1)];
-    const preview = fourth
-      ? fourth.getBoundingClientRect().bottom - addedItems.getBoundingClientRect().top + addedItems.scrollTop
+    const lastPreviewRow = rows[Math.min(3, rows.length - 1)];
+    // Show three full items and half of the fourth as a cue to scroll.
+    const preview = lastPreviewRow
+      ? lastPreviewRow.getBoundingClientRect().bottom - addedItems.getBoundingClientRect().top + addedItems.scrollTop
+        - (rows.length > 3 ? lastPreviewRow.getBoundingClientRect().height / 2 : 0)
       : addedItems.scrollHeight;
     const chromeHeight = previousHeight - addedItems.clientHeight;
     const viewport = window.visualViewport?.height || window.innerHeight;
@@ -396,7 +483,8 @@
     titleLabel.textContent = `Add to ${label}`;
   }
 
-  function showMeals(show, moveFocus = true) {
+  function showMeals(show, moveFocus = true, animateHeight = true) {
+    const previousHeight = animateHeight ? beginHeightChange() : 0;
     hideAdded();
     syncAddedCategories();
     quickAdd = false;
@@ -416,6 +504,7 @@
     mealTrigger.setAttribute('aria-expanded', String(show));
     updateTitle();
     if (moveFocus) (show ? title : mealTrigger).focus({ preventScroll: true });
+    if (animateHeight) animateHeightChange(previousHeight);
   }
 
   function createReviewRow(food, quantity, multipleMeals, onRemove) {
@@ -517,8 +606,8 @@
   }
 
   function showAdded(kind = null, meal = 'All', moveFocus = true, preserveEmptyHeight = true) {
-    const previousHeight = tray.getBoundingClientRect().height;
-    showMeals(false, false);
+    const previousHeight = beginHeightChange();
+    showMeals(false, false, false);
     added.style.minHeight = `${types.getBoundingClientRect().height}px`;
     addedKind = kind;
     added.hidden = false;
@@ -582,6 +671,7 @@
     updateTitle();
     if (kind === 'meal') syncAddedHeight();
     if (moveFocus) title.focus({ preventScroll: true });
+    animateHeightChange(previousHeight);
   }
 
   function syncAddedSelection() {
