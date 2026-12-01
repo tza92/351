@@ -33,6 +33,8 @@ def number(value):
 
 def build():
     products, categories = [], {}
+    photo_manifest = ROOT / 'app/assets/foods/starbucks-sources.json'
+    photos = json.loads(photo_manifest.read_text(encoding='utf-8'))['products'] if photo_manifest.exists() else {}
     for filename, drink in [('menu-items.csv', False), ('drink-items.csv', True)]:
         with (SOURCE / filename).open(encoding='utf-8-sig', newline='') as source:
             for row in csv.DictReader(source):
@@ -59,6 +61,7 @@ def build():
                     'category': category, 'meal': meal, 'station': station,
                     'serving': serving, 'diets': [], 'meats': [], 'isBeverage': drink,
                     'source': row['source_url'], 'nutrition': facts,
+                    **({'image': photos[row['item']]['image'], 'imageScale': 1.65} if row['item'] in photos else {}),
                 })
     assert len({p['productId'] for p in products}) == len(products), 'Duplicate product IDs'
     assert all(p['nutrition']['calories'] is not None for p in products)

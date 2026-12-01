@@ -38,10 +38,10 @@ async def main():
                     await option.click()
                     await expect(page.locator('.menu-foods .menu-food')).to_have_count(651)
                     await expect(page.locator('.add-meal-location-empty')).not_to_be_visible()
-                else:
+                elif source == 'Tim Hortons':
                     await option.click()
-                    await expect(page.locator('.add-meal-location-empty')).to_have_text(f'No menu items available for {source} yet.')
-                    await expect(page.locator('.menu-content > section')).not_to_be_visible()
+                    await expect(page.locator('.menu-foods .menu-food')).to_have_count(31)
+                    await expect(page.locator('.add-meal-location-empty')).not_to_be_visible()
                 await expect(main_picker).to_be_focused()
                 await expect(page.locator('#meal-picker-menu')).not_to_be_visible()
                 await main_picker.click()

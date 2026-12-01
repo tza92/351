@@ -1,5 +1,6 @@
 """Verify Starbucks coverage, size-specific nutrition and saved tracking in Chromium."""
 import asyncio
+import json
 from pathlib import Path
 from playwright.async_api import async_playwright, expect
 
@@ -7,6 +8,9 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 async def main():
+    manifest = json.loads((ROOT / 'app/assets/foods/starbucks-sources.json').read_text(encoding='utf-8'))
+    assert len(manifest['products']) == 209
+    assert set(manifest['missing']) == {'Beyond Meat, Cheddar & Egg Sandwich', 'Southwest Potato, Black Bean & Egg Wrap'}
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
         for width in (320, 390, 1100):
@@ -21,6 +25,20 @@ async def main():
             await page.locator('[data-menu-location="Starbucks"]').click()
             rows = page.locator('.menu-foods .menu-food')
             await expect(rows).to_have_count(651)
+            products = await page.evaluate('window.nutritionStarbucks.products')
+            for product in products:
+                photo = manifest['products'].get(product['sourceName'])
+                assert product.get('image') == (photo['image'] if photo else None), product['name']
+                if photo:
+                    assert photo['imageUrl'].startswith('https://cloudassets.starbucks.com/')
+            await expect(rows.locator('.food-thumbnail img')).to_have_count(649)
+            await expect(rows.locator('.food-thumbnail--placeholder')).to_have_count(2)
+            # Decode every image, including lazy images below the viewport.
+            await page.locator('.menu-foods img').evaluate_all('''images => Promise.all(images.map(async image => {
+                image.loading = 'eager';
+                await image.decode();
+                if (!image.naturalWidth) throw new Error('Broken product image: ' + image.src);
+            }))''')
             await expect(page.locator('.station-chip')).to_have_count(15)
             await expect(page.locator('.menu-calendar-toggle')).not_to_be_visible()
             await expect(page.locator('.menu-foods')).to_have_attribute('aria-label', 'Starbucks food and drinks')
@@ -45,11 +63,13 @@ async def main():
             await page.locator('.portion-save').click()
             await short.locator('.food-add').click()
             await expect(page.locator('#add-tray')).to_be_visible()
+            await expect(page.locator('.add-tray-items img').first).to_be_visible()
             await page.locator('.add-tray-save').click()
             saved = await page.evaluate('window.nutritionTrack.getEntries(document.querySelector(".app").dataset.selectedDate)')
             item = next(item for item in saved if item['name'] == 'Caffè Americano · Short')
             assert item['kind'] == 'drink' and item['quantity'] == 2 and item['calories'] == 4, item
             assert item['serving'] == 'Short, 236 ml'
+            assert item['image'] == manifest['products']['Caffè Americano']['image']
             await page.evaluate("location.hash = 'menu'")
             await search.fill('Beyond Meat')
             await expect(rows).to_have_count(1)
@@ -80,7 +100,7 @@ async def main():
             assert not errors, errors
             await page.close()
         await browser.close()
-    print('Starbucks passed at 320, 390 and 1100 px: coverage, categories, sizes, nutrition, estimates, tracking and dates.')
+    print('Starbucks passed at 320, 390 and 1100 px: photo coverage/loading, categories, sizes, nutrition, estimates, tray/track images and dates.')
 
 
 asyncio.run(main())
