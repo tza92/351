@@ -1,0 +1,175 @@
+{
+  "notes": "Product photos identify brands and flavours. Package artwork and size may differ from the vending package; nutrition and serving sizes come from the existing reviewed catalogue.",
+  "products": {
+    "smartfood-white-cheddar": {
+      "sourceUrl": "https://www.saveonfoods.com/sm/pickup/rsid/6650/product/smartfood-popcorn-white-cheddar-id-00060410029886",
+      "imageUrl": "https://images.cdn.saveonfoods.com/cell/00060410029886.jpg",
+      "filename": "vending-smartfood-white-cheddar.webp"
+    },
+    "lays-salt-vinegar": {
+      "sourceUrl": "https://www.saveonfoods.com/sm/pickup/rsid/6616/product/lays-potato-chips-salt-%26-vinegar-id-00060410016947",
+      "imageUrl": "https://images.cdn.saveonfoods.com/cell/00060410016947.jpg",
+      "filename": "vending-lays-salt-vinegar.webp"
+    },
+    "doritos-nacho-cheese": {
+      "sourceUrl": "https://www.saveonfoods.com/sm/pickup/rsid/907/product/doritos-tortilla-chips-nacho-cheese-id-00060410074176",
+      "imageUrl": "https://images.cdn.saveonfoods.com/cell/00060410074176.jpg",
+      "filename": "vending-doritos-nacho-cheese.webp"
+    },
+    "ruffles-all-dressed": {
+      "sourceUrl": "https://www.saveonfoods.com/product/ruffles-all-dressed-id-00060410086001",
+      "imageUrl": "https://images.cdn.saveonfoods.com/cell/00060410086001.jpg",
+      "filename": "vending-ruffles-all-dressed.webp"
+    },
+    "cheetos-crunchy-cheese": {
+      "sourceUrl": "https://www.saveonfoods.com/sm/delivery/rsid/6631/product/cheetos-crunchy-snacks-id-00060410054727",
+      "imageUrl": "https://images.cdn.saveonfoods.com/cell/00060410054727.jpg",
+      "filename": "vending-cheetos-crunchy-cheese.webp"
+    },
+    "sunchips-harvest-cheddar": {
+      "sourceUrl": "https://www.saveonfoods.com/sm/pickup/rsid/902/product/sun-chips-harvest-cheddar-snacks-id-00060410053942",
+      "imageUrl": "https://images.cdn.saveonfoods.com/cell/00060410053942.jpg",
+      "filename": "vending-sunchips-harvest-cheddar.webp"
+    },
+    "sunchips-french-onion": {
+      "sourceUrl": "https://www.saveonfoods.com/sm/pickup/rsid/5540/product/sun-chips-french-onion-snacks-id-00060410054666",
+      "imageUrl": "https://images.cdn.saveonfoods.com/cell/00060410054666.jpg",
+      "filename": "vending-sunchips-french-onion.webp"
+    },
+    "miss-vickies-salt-vinegar": {
+      "sourceUrl": "https://www.saveonfoods.com/product/miss-vickies-sea-salt-%26-malt-vinegar-potato-chips-id-00060410080481",
+      "imageUrl": "https://images.cdn.saveonfoods.com/cell/00060410080481.jpg",
+      "filename": "vending-miss-vickies-salt-vinegar.webp"
+    },
+    "lays-baked-bbq": {
+      "sourceUrl": "https://www.saveonfoods.com/product/lays-oven-baked-potato-chips-bbq-id-00060410061084",
+      "imageUrl": "https://images.cdn.saveonfoods.com/cell/00060410061084.jpg",
+      "filename": "vending-lays-baked-bbq.webp"
+    },
+    "popcorners-sea-salt": {
+      "sourceUrl": "https://www.saveonfoods.com/sm/pickup/rsid/943/product/popcorners-sea-salt-popped-corn-chips-id-00060410056189",
+      "imageUrl": "https://images.cdn.saveonfoods.com/cell/00060410056189.jpg",
+      "filename": "vending-popcorners-sea-salt.webp"
+    },
+    "takis-fuego": {
+      "sourceUrl": "https://www.instacart.ca/landing?product_id=17965702&retailer_id=443",
+      "imageUrl": "https://www.instacart.com/image-server/1200x1200/www.instacart.com/assets/domains/product-image/file/large_6e9b3d34-b27d-443d-aeaf-0e638c14d421.png",
+      "filename": "vending-takis-fuego.webp"
+    },
+    "kurkure-green-chutney-india": {
+      "sourceUrl": "https://decodelabel.com/products/kurkure-green-chutney-style",
+      "imageUrl": "https://decodelabel.com/storage/products/99170db1-6bbb-4f9b-9964-0277c0236cde.webp",
+      "filename": "vending-kurkure-green-chutney-india.webp"
+    },
+    "crispy-crunch": {
+      "sourceUrl": "https://www.urbanfare.com/product/cadbury-crspy-crunch-crispy-crunch-id-00061200002423",
+      "imageUrl": "https://images.cdn.saveonfoods.com/cell/00061200002423.jpg",
+      "filename": "vending-crispy-crunch.webp"
+    },
+    "famous-amos-chocolate-chip": {
+      "sourceUrl": "https://order.canteencanada.com/product/famous-amos-bite-size-chocolate-chip-cookies-56g/",
+      "imageUrl": "https://order.canteencanada.com/wp-content/uploads/2024/01/FAMOUS-AMOS-BITE-SIZE-CHOCOLATE-CHIP-COOKIES-56-g.png",
+      "filename": "vending-famous-amos-chocolate-chip.webp"
+    },
+    "oh-henry": {
+      "sourceUrl": "https://www.costcobusinesscentre.ca/p/-/oh-henry-chocolate-bars-24-58-g/100282905?langId=-24&remoteHost=app04&sp=lws",
+      "imageUrl": "https://gdx-assets.costco.com/adobe/assets/urn:aaid:aem:6e1e0e27-abaa-448a-8988-834c8a0415e7/as/873469__1.avif",
+      "filename": "vending-oh-henry.webp"
+    },
+    "twix-original": {
+      "sourceUrl": "https://www.costco.ca/p/-/twix-cookie-chocolate-bars-36-count/100467784",
+      "imageUrl": "https://gdx-assets.costco.com/adobe/assets/urn:aaid:aem:e81edbbe-7df1-4230-a74e-06817ded7e94/as/224682-894__1.avif",
+      "filename": "vending-twix-original.webp"
+    },
+    "veggie-straws-original": {
+      "sourceUrl": "https://www.saveonfoods.com/sm/pickup/rsid/6643/product/sensible-portions-garden-veggie-straws-original-id-00829515308582",
+      "imageUrl": "https://images.cdn.saveonfoods.com/cell/00829515308582.jpg",
+      "filename": "vending-veggie-straws-original.webp"
+    },
+    "mentos-rainbow": {
+      "sourceUrl": "https://www.mentos.ca/products/mentos-chewy-mints-rainbow",
+      "imageUrl": "https://cdn.sanity.io/images/e4jxgyeh/production/d248a03e46c27495c0f2b49d50e209514d35ce36-1130x415.png",
+      "filename": "vending-mentos-rainbow.webp"
+    },
+    "hersheys-cookies-creme": {
+      "sourceUrl": "https://www.hersheyland.ca/content/dam/hersheyland_canada/en_ca/products/hersheys/00068000713924-hersheys-cookies-n-creme-four-pack-172g-back.png",
+      "imageUrl": "https://www.hersheyland.ca/content/dam/hersheyland_canada/en_ca/products/hersheys/00068000713924-hersheys-cookies-n-creme-four-pack-172g-front.png",
+      "filename": "vending-hersheys-cookies-creme.webp"
+    },
+    "reeses-cups": {
+      "sourceUrl": "https://www.hersheyland.ca/content/dam/hersheyland_canada/en_ca/products/reeses/00056600793217-reeses-peanut-butter-cups-three-pack-46g-back.png",
+      "imageUrl": "https://www.hersheyland.ca/content/dam/hersheyland_canada/en_ca/products/reeses/00056600793217-reeses-peanut-butter-cups-three-pack-46g-front.png",
+      "filename": "vending-reeses-cups.webp"
+    },
+    "nerds-clusters-rainbow": {
+      "sourceUrl": "https://www.saveonfoods.com/sm/pickup/rsid/2227/product/nerds-gummy-clusters-id-00079200066369",
+      "imageUrl": "https://images.cdn.saveonfoods.com/cell/00079200066369.jpg",
+      "filename": "vending-nerds-clusters-rainbow.webp"
+    },
+    "welchs-mixed-fruit": {
+      "sourceUrl": "https://www.saveonfoods.com/sm/pickup/rsid/934/product/welchs-mixed-fruit-snacks-id-00034856228189",
+      "imageUrl": "https://images.cdn.saveonfoods.com/cell/00034856228189.jpg",
+      "filename": "vending-welchs-mixed-fruit.webp"
+    },
+    "caramilk": {
+      "sourceUrl": "https://www.saveonfoods.com/sm/pickup/rsid/4420/product/cadbury-caramilk-bar-id-00061200225969",
+      "imageUrl": "https://images.cdn.saveonfoods.com/cell/00061200225969.jpg",
+      "filename": "vending-caramilk.webp"
+    },
+    "aero-milk": {
+      "sourceUrl": "https://www.saveonfoods.com/sm/planning/rsid/907/product/nestle-aero-milk-chocolate-bar-id-00059800000116",
+      "imageUrl": "https://images.cdn.saveonfoods.com/cell/00059800000116.jpg",
+      "filename": "vending-aero-milk.webp"
+    },
+    "mentos-fruit": {
+      "sourceUrl": "https://www.saveonfoods.com/sm/pickup/rsid/921/product/mentos-fruit-rolls-id-00073390003333",
+      "imageUrl": "https://images.cdn.saveonfoods.com/cell/00073390003333.jpg",
+      "filename": "vending-mentos-fruit.webp"
+    },
+    "mr-big": {
+      "sourceUrl": "https://www.saveonfoods.com/sm/pickup/rsid/6629/product/cadbury-mr-big-original-id-00061200018769",
+      "imageUrl": "https://images.cdn.saveonfoods.com/cell/00061200018769.jpg",
+      "filename": "vending-mr-big.webp"
+    },
+    "nerds-big-chewy": {
+      "sourceUrl": "https://www.saveonfoods.com/sm/pickup/rsid/6634/product/nerds-big-chewy-id-00079200065409",
+      "imageUrl": "https://images.cdn.saveonfoods.com/cell/00079200065409.jpg",
+      "filename": "vending-nerds-big-chewy.webp"
+    },
+    "dan-d-cashews-salted": {
+      "sourceUrl": "https://www.pricesmartfoods.com/sm/pickup/rsid/2274/product/dand-pak-salted-cashews-id-00770795514210",
+      "imageUrl": "https://images.cdn.saveonfoods.com/cell/00770795514210.jpg",
+      "filename": "vending-dan-d-cashews-salted.webp"
+    },
+    "dan-d-rainbow-mix": {
+      "sourceUrl": "https://www.pricesmartfoods.com/product/dand-pak-rainbow-mix-id-00770795004483",
+      "imageUrl": "https://images.cdn.saveonfoods.com/cell/00770795004483.jpg",
+      "filename": "vending-dan-d-rainbow-mix.webp"
+    },
+    "big-daddy-chocolate-chunk": {
+      "sourceUrl": "https://order.canteencanada.com/product/big-daddy-chocolate-chunk-100g/",
+      "imageUrl": "https://order.canteencanada.com/wp-content/uploads/2024/01/BIG-DADDY-CHOCOLATE-CHUNK-100g.png",
+      "filename": "vending-big-daddy-chocolate-chunk.webp"
+    },
+    "rold-gold-tiny-twists": {
+      "sourceUrl": "https://www.saveonfoods.com/sm/planning/rsid/921/product/rold-gold-tiny-twists-pretzel-id-00060410054260",
+      "imageUrl": "https://images.cdn.saveonfoods.com/cell/00060410054260.jpg",
+      "filename": "vending-rold-gold-tiny-twists.webp"
+    },
+    "kitkat-original": {
+      "sourceUrl": "https://magasiner.familiprix.com/en/Sweets-and-Birthday/Candy/Chocolate-Bars/NEST-KITKAT-4-BAT-45G/p/000000000000212753",
+      "imageUrl": "https://images.cdn.saveonfoods.com/cell/00059800000031.jpg",
+      "filename": "vending-kitkat-original.webp"
+    },
+    "glosette-raisins": {
+      "sourceUrl": "https://candyfunhouse.ca/products/glosette-raisins",
+      "imageUrl": "https://candyfunhouse.ca/cdn/shop/files/cfh-2023-glosette-raisins.jpg?v=1700492844&width=800",
+      "filename": "vending-glosette-raisins.webp"
+    },
+    "ruffles-baked-cheddar-us": {
+      "sourceUrl": "https://www.target.com/p/-/A-14770736",
+      "imageUrl": "https://target.scene7.com/is/image/Target/GUEST_fd3a7bff-ef12-4ebc-b994-59556f250ba4?fmt=pjpeg&hei=800&wid=800",
+      "filename": "vending-ruffles-baked-cheddar-us.webp"
+    }
+  }
+}

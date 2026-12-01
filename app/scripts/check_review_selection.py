@@ -65,6 +65,7 @@ async def main():
                         await page.mouse.move(x, y)
                         await page.mouse.down()
                     await expect(count).to_have_text('1 Selected')
+                    await expect(page.locator('.bottom-nav')).not_to_be_visible()
                     assert await confirm.evaluate('element => element.getAnimations({subtree: true}).length === 0'), 'The confirmation checkmark must stay unanimated'
                     if touch:
                         await session.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
@@ -100,6 +101,7 @@ async def main():
                 await expect(count).to_have_text('3 Selected')
                 await tray.locator('.add-tray-close').click()
                 await expect(rows).to_have_count(5)
+                await expect(page.locator('.bottom-nav')).to_be_visible()
                 await expect(tray.locator('.add-tray-save')).to_be_visible()
                 assert await tray.locator('.add-tray-save').evaluate('element => element.getAnimations({subtree: true}).length === 0')
                 assert await quantities() == [1, 1, 1, 1, 1]

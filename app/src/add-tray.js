@@ -20,6 +20,8 @@
   let addedKind;
   let selectingAdded = false;
   const selectedAdded = new Set();
+  let addedHold;
+  let heldAddedButton;
   let addedModeAnimations = [];
   const emptyFeedback = new Map();
   const addedAction = added.querySelector('.add-tray-added-cancel');
@@ -96,6 +98,8 @@
   let openingFrame;
   let openingAnimation;
   let heightAnimation;
+  let heightChangeTop = 0;
+  let heightChangeTargetHeight = 0;
   let headingFadeAnimations = [];
   let viewFadeAnimations = [];
   let outgoingView = [];
@@ -154,15 +158,35 @@
     });
   }
 
-  function beginHeightChange() {
-    const height = tray.open ? tray.getBoundingClientRect().height : 0;
+  function cancelHeightChange() {
     heightAnimation?.cancel();
     heightAnimation = undefined;
     viewFadeAnimations.forEach((animation) => animation.cancel());
     viewFadeAnimations = [];
     outgoingView.forEach(({ snapshot, layer }) => { snapshot.remove(); layer?.remove(); });
-    outgoingView = height && !reducedMotion.matches ? captureOutgoingView() : [];
+    outgoingView = [];
+  }
+
+  function interruptHeightChange() {
+    if (!heightAnimation && !viewFadeAnimations.length) return;
+    const height = tray.getBoundingClientRect().height;
+    cancelHeightChange();
+    tray.style.setProperty('--quick-add-height', `${height}px`);
+  }
+
+  function beginHeightChange() {
+    const bounds = tray.open ? tray.getBoundingClientRect() : null;
+    const height = bounds?.height || 0;
+    heightChangeTop = bounds?.top || 0;
+    const view = height && !reducedMotion.matches ? captureOutgoingView() : [];
+    cancelHeightChange();
+    outgoingView = view;
     return height;
+  }
+
+  function heightChangeFrames(bottom) {
+    const frame = (top) => ({ top: `${top}px`, height: 'auto', minHeight: '0px', maxHeight: 'none' });
+    return [frame(heightChangeTop), frame(bottom - heightChangeTargetHeight)];
   }
 
   function animateHeightChange(previousHeight) {
@@ -203,10 +227,14 @@
     });
     const height = tray.getBoundingClientRect().height;
     if (Math.abs(height - previousHeight) < 1) return;
-    // Animate the constraints too, so the destination view's minimum or maximum
-    // cannot snap the sheet to its final height before the animation finishes.
-    const frame = (value) => ({ height: `${value}px`, minHeight: `${value}px`, maxHeight: `${value}px` });
-    heightAnimation = tray.animate([frame(previousHeight), frame(height)], trayTransitionTiming);
+    // Keep the bottom anchored and animate the top. A fixed starting top stays
+    // stable even if the preview restores its home-indicator space mid-animation.
+    heightChangeTargetHeight = height;
+    heightAnimation = tray.animate(heightChangeFrames(tray.getBoundingClientRect().bottom), trayTransitionTiming);
+    heightAnimation.onfinish = () => {
+      heightAnimation = undefined;
+      syncQuickAddHeight();
+    };
   }
 
   function retainReviewHeight() {
@@ -266,7 +294,15 @@
   }
 
   function syncQuickAddHeight() {
-    if (tray.open && !added.hidden && addedKind === 'meal') {
+    // The animation temporarily owns min/max-height. Measuring those as the
+    // layout floor on an iframe resize would save an intermediate height.
+    if (heightAnimation?.playState === 'running') {
+      // WebKit caches viewport units in animation keyframes. Retarget using the
+      // measured bottom instead of leaving an endpoint in the previous viewport.
+      heightAnimation.effect.setKeyframes(heightChangeFrames(tray.getBoundingClientRect().bottom));
+      return;
+    }
+    if (tray.open && !added.hidden && addedKind) {
       syncAddedHeight();
       return;
     }
@@ -317,11 +353,15 @@
   window.addEventListener('resize', syncQuickAddHeight);
 
   function trayScrollContent() {
-    if (!added.hidden && addedKind === 'meal') return addedItems;
+    if (!added.hidden && addedKind) return addedItems;
     return review.hidden ? null : reviewContent;
   }
 
   function syncAddedHeight() {
+    if (reviewAnchorTop !== undefined) {
+      tray.style.setProperty('--quick-add-height', `${tray.getBoundingClientRect().height}px`);
+      return;
+    }
     const previousHeight = tray.getBoundingClientRect().height;
     const expanded = tray.classList.contains('is-expanded');
     const rows = [...addedItems.querySelectorAll('.add-tray-item')];
@@ -333,7 +373,11 @@
       : addedItems.scrollHeight;
     const chromeHeight = previousHeight - addedItems.clientHeight;
     const viewport = window.visualViewport?.height || window.innerHeight;
-    quickAddContentHeight = chromeHeight + addedItems.scrollHeight;
+    const contentHeight = rows.length
+      ? rows.at(-1).getBoundingClientRect().bottom - addedItems.getBoundingClientRect().top
+        + addedItems.scrollTop + (parseFloat(getComputedStyle(addedItems).paddingBottom) || 0)
+      : 0;
+    quickAddContentHeight = chromeHeight + contentHeight;
     reviewCollapsedHeight = Math.min(chromeHeight + preview, viewport * .86, 800);
     const { min, max } = trayHeights();
     const height = expanded ? Math.max(min, Math.min(max, previousHeight)) : min;
@@ -342,6 +386,7 @@
   }
 
   function resizeTray(distance) {
+    interruptHeightChange();
     const { min, max } = trayHeights();
     const bounds = tray.getBoundingClientRect();
     const height = bounds.height;
@@ -381,6 +426,7 @@
     if (!tray.open || !scrollContent) return;
     const distance = event.deltaY * (event.deltaMode === 1 ? 20 : event.deltaMode === 2 ? scrollContent.clientHeight : 1);
     event.preventDefault();
+    interruptHeightChange();
     cancelAnimationFrame(scrollMomentum);
     resizingWheel = resizeForScroll(distance, resizingWheel);
     if (!resizingWheel) {
@@ -396,6 +442,7 @@
     if (!tray.open || !scrollContent || event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest('button')) return;
     // Keep the scrollbar thumb available for normal dragging.
     if (scrollContent.contains(event.target) && event.clientX >= scrollContent.getBoundingClientRect().left + scrollContent.clientWidth) return;
+    interruptHeightChange();
     cancelAnimationFrame(scrollMomentum);
     mouseDrag = { id: event.pointerId, startY: event.clientY, lastY: event.clientY, target: event.target, dragging: false, resizing: false };
   });
@@ -424,6 +471,7 @@
   tray.addEventListener('lostpointercapture', endMouseDrag);
 
   tray.addEventListener('touchstart', (event) => {
+    interruptHeightChange();
     cancelAnimationFrame(scrollMomentum);
     touchStartY = event.touches[0]?.clientY;
     touchTime = event.timeStamp;
@@ -573,6 +621,11 @@
     const info = document.createElement('div');
     const name = document.createElement('strong');
     name.textContent = food.name;
+    const sizeSuffix = ` · ${food.serving.split(',')[0].trim()}`;
+    if ((food.nutrition?.starbucks || food.ingredientGroup?.location === 'Starbucks' || food.key?.includes(':starbucks-'))
+      && food.serving.includes(',') && food.name.endsWith(sizeSuffix)) {
+      name.textContent = food.name.slice(0, -sizeSuffix.length);
+    }
     const detail = document.createElement('p');
     detail.textContent = `${multipleMeals ? `${food.meal} · ` : ''}${quantity} × ${food.serving}`;
     info.append(name, detail);
@@ -590,6 +643,8 @@
   }
 
   function hideAdded() {
+    cancelAddedHold();
+    heldAddedButton = undefined;
     cancelReviewHold();
     selectingReview = false;
     selectedReview.clear();
@@ -613,7 +668,7 @@
     addedFilter.hidden = true;
     closeAddedMenu();
     addedChevron.setAttribute('hidden', '');
-    tray.classList.remove('is-added', 'is-added-meals');
+    tray.classList.remove('is-added', 'is-added-meals', 'is-added-items');
     tray.style.removeProperty('min-height');
     addedTrigger.setAttribute('aria-expanded', 'false');
   }
@@ -665,7 +720,12 @@
     });
   }
 
-  function showAdded(kind = null, meal = 'All', moveFocus = true, preserveEmptyHeight = true) {
+  function showAdded(kind = null, meal = 'All', moveFocus = true, preserveEmptyHeight = true,
+    { preserveView = false, keepAnchor = false } = {}) {
+    const anchor = keepAnchor && reviewAnchorTop !== undefined
+      ? { top: reviewAnchorTop, minHeight: reviewAnchorMinHeight } : null;
+    const expanded = preserveView && tray.classList.contains('is-expanded');
+    const scrollTop = preserveView ? addedItems.scrollTop : 0;
     const previousHeight = beginHeightChange();
     showMeals(false, false, false);
     added.style.minHeight = `${types.getBoundingClientRect().height}px`;
@@ -683,12 +743,13 @@
     back.setAttribute('aria-label', kind ? 'Back to added categories' : 'Back to add options');
     tray.classList.add('is-added');
     tray.classList.toggle('is-added-meals', kind === 'meal');
+    tray.classList.toggle('is-added-items', Boolean(kind));
     addedTrigger.setAttribute('aria-expanded', 'true');
     addedTypes.hidden = Boolean(kind);
     addedItems.hidden = !kind;
     addedAction.hidden = false;
-    addedAction.querySelector('span').textContent = kind === 'meal' ? 'Select' : 'Cancel';
-    addedAction.querySelector('svg').toggleAttribute('hidden', kind !== 'meal');
+    addedAction.querySelector('span').textContent = kind ? 'Select' : 'Cancel';
+    addedAction.querySelector('svg').toggleAttribute('hidden', !kind);
     addedTypes.querySelectorAll('[data-added-kind]').forEach((button) => {
       button.setAttribute('aria-expanded', String(button.dataset.addedKind === kind));
     });
@@ -712,7 +773,7 @@
             document.dispatchEvent(new CustomEvent('nutrition:logchange', {
               detail: { date, key: entry.key, food: entry, quantity: 0 },
             }));
-            showAdded(kind, meal, false, false);
+            showAdded(kind, meal, false, false, { preserveView: true });
             const buttons = addedItems.querySelectorAll('.add-tray-remove');
             (buttons[Math.min(index, buttons.length - 1)] || title).focus({ preventScroll: true });
           });
@@ -729,9 +790,22 @@
       }
     }
     updateTitle();
-    if (kind === 'meal') syncAddedHeight();
+    if (anchor) {
+      reviewAnchorTop = anchor.top;
+      reviewAnchorMinHeight = anchor.minHeight;
+      tray.style.setProperty('--review-anchor-top', `${anchor.top}px`);
+      tray.classList.add('is-review-anchored');
+    }
+    if (preserveView) {
+      tray.style.setProperty('--quick-add-height', `${previousHeight}px`);
+      tray.classList.toggle('is-expanded', expanded);
+      addedItems.scrollTop = scrollTop;
+    }
+    if (kind) syncAddedHeight();
+    if (preserveView) addedItems.scrollTop = scrollTop;
     if (moveFocus) title.focus({ preventScroll: true });
-    animateHeightChange(previousHeight);
+    if (anchor) cancelHeightChange();
+    else animateHeightChange(previousHeight);
   }
 
   function syncAddedSelection() {
@@ -749,12 +823,17 @@
     updateTitle();
   }
 
-  function startAddedSelection() {
-    if (saving || closing || selectingAdded || addedKind !== 'meal') return;
+  function startAddedSelection(button) {
+    if (saving || closing || selectingAdded || !addedKind) return;
+    if (reviewAnchorTop === undefined) reviewAnchorMinHeight = parseFloat(getComputedStyle(tray).minHeight) || 0;
+    reviewAnchorTop = tray.getBoundingClientRect().top;
+    tray.style.setProperty('--review-anchor-top', `${reviewAnchorTop}px`);
+    tray.classList.add('is-review-anchored');
     animateAddedModeChange(() => {
       tray.style.setProperty('--quick-add-height', `${tray.getBoundingClientRect().height}px`);
       selectingAdded = true;
       selectedAdded.clear();
+      if (button) selectedAdded.add(button.dataset.addedKey);
       closeAddedMenu();
       title.prepend(titleLabel);
       addedFilter.hidden = true;
@@ -766,16 +845,47 @@
       titleLabel.setAttribute('aria-live', 'polite');
       tray.classList.add('is-selecting');
       syncAddedSelection();
-      (addedItems.querySelector('[data-added-key]') || closeButton).focus({ preventScroll: true });
+      (button || addedItems.querySelector('[data-added-key]') || closeButton).focus({ preventScroll: true });
     });
   }
 
   function cancelAddedSelection() {
     animateAddedModeChange(() => {
-      showAdded(addedKind, addedMeal, false);
+      showAdded(addedKind, addedMeal, false, true, { preserveView: true, keepAnchor: true });
       addedAction.focus({ preventScroll: true });
     });
   }
+
+  function cancelAddedHold() {
+    clearTimeout(addedHold?.timer);
+    addedHold = undefined;
+  }
+  addedItems.addEventListener('pointerdown', (event) => {
+    cancelAddedHold();
+    heldAddedButton = undefined;
+    const button = event.target.closest('[data-added-key]');
+    if (!button || !addedKind || selectingAdded || saving || closing
+      || event.button !== 0 || !event.isPrimary) return;
+    addedHold = {
+      id: event.pointerId, x: event.clientX, y: event.clientY,
+      timer: setTimeout(() => {
+        cancelAddedHold();
+        if (!button.isConnected || !tray.open || added.hidden || saving || closing) return;
+        startAddedSelection(button);
+        heldAddedButton = button;
+      }, 500),
+    };
+  });
+  addedItems.addEventListener('click', (event) => {
+    if (!heldAddedButton || event.detail === 0
+      || event.target.closest('[data-added-key]') !== heldAddedButton) return;
+    heldAddedButton = undefined;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+  addedItems.addEventListener('scroll', cancelAddedHold, { capture: true, passive: true });
+  window.addEventListener('blur', cancelAddedHold);
+  tray.addEventListener('close', cancelAddedHold);
 
   function animateAddedModeChange(change) {
     addedModeAnimations.forEach((animation) => animation.cancel());
@@ -820,7 +930,7 @@
         detail: { date, key: entry.key, food: entry, quantity: 0 },
       }));
     });
-    animateAddedModeChange(() => showAdded(addedKind, addedMeal, true, false));
+    showAdded(addedKind, addedMeal, true, false, { preserveView: true });
   });
 
   function registerReviewRow(row, entry) {
@@ -901,10 +1011,13 @@
     };
   });
   window.addEventListener('pointermove', (event) => {
+    if (addedHold?.id === event.pointerId
+      && Math.hypot(event.clientX - addedHold.x, event.clientY - addedHold.y) > 10) cancelAddedHold();
     if (reviewHold?.id === event.pointerId
       && Math.hypot(event.clientX - reviewHold.x, event.clientY - reviewHold.y) > 10) cancelReviewHold();
   }, { passive: true });
   ['pointerup', 'pointercancel'].forEach((type) => window.addEventListener(type, (event) => {
+    if (addedHold?.id === event.pointerId) cancelAddedHold();
     if (reviewHold?.id === event.pointerId) cancelReviewHold();
   }));
   window.addEventListener('blur', cancelReviewHold);
@@ -930,6 +1043,11 @@
   function appendReviewRow(container, row, food, date, allowAdd = true) {
     const group = food.ingredientGroup;
     if (!group) { container.append(row); return; }
+    const productPrefix = `${group.name} · `;
+    const title = row.querySelector('strong');
+    if (group.location === 'Starbucks' && title.textContent.startsWith(productPrefix)) {
+      title.textContent = title.textContent.slice(productPrefix.length);
+    }
     const key = JSON.stringify([date, food.meal, group.station]);
     let card = [...container.children].find((item) => item.dataset.ingredientGroup === key);
     if (!card) {
@@ -961,7 +1079,15 @@
       if (allowAdd) card.append(footer);
       container.append(card);
     }
-    card.querySelector('.add-tray-ingredient-items').append(row);
+    const rows = card.querySelector('.add-tray-ingredient-items');
+    if (group.location === 'Starbucks') {
+      const base = title.textContent === group.name;
+      row.dataset.productBase = String(base);
+      if (base) rows.insertBefore(row, rows.querySelector('[data-product-base="false"]'));
+      else rows.append(row);
+      card.setAttribute('aria-label', group.name);
+      card.querySelector('.add-tray-ingredient-heading').hidden = Boolean(rows.querySelector('[data-product-base="true"]'));
+    } else rows.append(row);
   }
 
   function showReview(moveFocus = true) {
@@ -1321,7 +1447,7 @@
     });
   });
   addedAction.addEventListener('click', () => {
-    if (addedKind === 'meal') startAddedSelection();
+    if (addedKind) startAddedSelection();
     else {
       showMeals(false, false);
       addedTrigger.focus({ preventScroll: true });
@@ -1473,6 +1599,7 @@
       endTouch();
       touchVelocity = 0;
       cancelReviewHold();
+      cancelAddedHold();
       beginTrayPull(contentPull.id, contentPull.y, contentPull.time);
       if (event.type === 'pointermove') tray.setPointerCapture(contentPull.id);
     }

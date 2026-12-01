@@ -9,6 +9,7 @@ window.addEventListener('message', (event) => {
     if (['home', 'menu', 'track'].includes(event.data.page)) {
       previewScreen.classList.toggle('is-menu', event.data.page !== 'home');
       previewScreen.classList.toggle('is-track', event.data.page === 'track');
+      previewScreen.classList.toggle('is-tab-selecting', ['menu', 'track'].includes(event.data.page) && event.data.tabSelecting === true);
     }
     return;
   }
@@ -54,7 +55,7 @@ window.addEventListener('message', (event) => {
 });
 
 appFrame.addEventListener('load', () => {
-  previewScreen.classList.remove('sidebar-open', 'modal-open', 'quick-add-open');
+  previewScreen.classList.remove('sidebar-open', 'modal-open', 'quick-add-open', 'is-tab-selecting');
   delete previewScreen.dataset.sheetSurface;
   previewScreen.style.removeProperty('--sheet-surface');
   previewScreen.style.removeProperty('--modal-backdrop');

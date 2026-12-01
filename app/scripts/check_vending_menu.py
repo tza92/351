@@ -33,10 +33,13 @@ async def main():
                     await expect(option).to_be_focused()
                     await option.press('Enter')
                     await expect(page.locator('.menu-foods .menu-food')).to_have_count(34)
+                    await page.locator('.menu-foods img').evaluate_all("images => Promise.all(images.map(image => { image.loading = 'eager'; return image.decode(); }))")
+                    photos = await page.locator('.menu-foods img').evaluate_all("images => images.map(image => ({src: image.getAttribute('src'), width: image.naturalWidth}))")
+                    assert len(photos) == 34 and all(photo['width'] == 320 and 'vending-' in photo['src'] for photo in photos), photos
                     await expect(main_picker).to_be_enabled()
                 elif source == 'Starbucks':
                     await option.click()
-                    await expect(page.locator('.menu-foods .menu-food')).to_have_count(651)
+                    await expect(page.locator('.menu-foods .menu-food:not(.menu-food--addin)')).to_have_count(651)
                     await expect(page.locator('.add-meal-location-empty')).not_to_be_visible()
                 elif source == 'Tim Hortons':
                     await option.click()
@@ -134,6 +137,7 @@ async def main():
             saved = await page.evaluate('window.nutritionTrack.getEntries(document.querySelector(".app").dataset.selectedDate)')
             assert len(saved) == 2, saved
             assert all(item['kind'] == 'snack' and item['meal'] == 'Snack' for item in saved), saved
+            assert all(item['image'].startswith('vending-') for item in saved), saved
             mentos = next(item for item in saved if item['name'] == 'Mentos Rainbow')
             assert mentos['fibre'] is None and mentos['nutrients']['Dietary Fiber (g)'] is None, mentos
             await page.evaluate("location.hash = 'track'")

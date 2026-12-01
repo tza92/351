@@ -1,6 +1,7 @@
 """Match Select footer spacing without moving the original tray boundary."""
 import asyncio
 import re
+import sys
 from pathlib import Path
 from playwright.async_api import async_playwright, expect
 
@@ -9,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 async def main():
     async with async_playwright() as p:
-        browser = await p.chromium.launch()
+        browser = await (p.webkit if '--webkit' in sys.argv else p.chromium).launch()
         page = await browser.new_page(viewport={'width': 1000, 'height': 900}, reduced_motion='reduce')
         await page.goto((ROOT / 'index.html').as_uri())
         frame = page.frame_locator('.app-frame')
@@ -57,9 +58,28 @@ async def main():
         summary_color = await frame.locator('.dashboard .macro-card').evaluate('el => getComputedStyle(el).backgroundColor')
         assert await select.evaluate('el => getComputedStyle(el).backgroundColor') == summary_color
         await page.screenshot(path=str(ROOT / '.dev/added-select-footer.png'))
+        await select.click()
+        await expect(page.locator('.screen')).to_have_class(re.compile('quick-add-open'))
+        await expect(frame.locator('.bottom-nav')).not_to_be_visible()
+        await expect(page.locator('.safe-area-bottom')).to_have_css('background-color', 'rgba(0, 0, 0, 0)')
+        await expect(page.locator('.home-indicator')).to_be_visible()
+        await page.wait_for_timeout(100)
+        selection_bounds = await frame.locator('#add-tray').bounding_box()
+        assert abs(selection_bounds['y'] - tray_bounds['y']) < 1, (selection_bounds, tray_bounds)
+        assert await frame.locator('#add-tray').evaluate('''tray => {
+            const list = tray.querySelector('#add-tray-added-items');
+            return Math.abs(list.getBoundingClientRect().bottom - tray.getBoundingClientRect().bottom) < 1;
+        }'''), 'Selection list must fill the tray behind the home indicator'
+        assert await page.locator('.app-content').evaluate('''el =>
+            Math.abs(el.getBoundingClientRect().bottom - el.closest('.screen').getBoundingClientRect().bottom) < 1
+        '''), 'The preview must not reserve a bottom strip during selection'
+        await frame.locator('.add-tray-close').click()
+        await expect(page.locator('.screen')).not_to_have_class(re.compile('quick-add-open'))
+        await page.wait_for_timeout(100)
+        assert await page.locator('.app-frame').bounding_box() == original_frame
         await frame.locator('.add-tray-back').click()
         await expect(page.locator('.screen')).not_to_have_class(re.compile('quick-add-open'))
-        print('PASS: original frame, tray bottom and minimum preserved; Select footer has 18px above and 22px below; Home summary gray.')
+        print('PASS: normal footer/frame preserved; selection list extends behind the home indicator with a stable top; cancel restores the frame.')
         await browser.close()
 
 

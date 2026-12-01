@@ -93,7 +93,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 0.9,
         "notes": ""
-      }
+      },
+      "image": "vending-smartfood-white-cheddar.webp"
     },
     {
       "productId": "lays-salt-vinegar",
@@ -180,7 +181,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 0.8,
         "notes": ""
-      }
+      },
+      "image": "vending-lays-salt-vinegar.webp"
     },
     {
       "productId": "doritos-nacho-cheese",
@@ -267,7 +269,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 0.9,
         "notes": ""
-      }
+      },
+      "image": "vending-doritos-nacho-cheese.webp"
     },
     {
       "productId": "ruffles-all-dressed",
@@ -369,7 +372,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 0.8,
         "notes": ""
-      }
+      },
+      "image": "vending-ruffles-all-dressed.webp"
     },
     {
       "productId": "cheetos-crunchy-cheese",
@@ -491,7 +495,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 1.14,
         "notes": ""
-      }
+      },
+      "image": "vending-cheetos-crunchy-cheese.webp"
     },
     {
       "productId": "sunchips-harvest-cheddar",
@@ -578,7 +583,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 0.8,
         "notes": ""
-      }
+      },
+      "image": "vending-sunchips-harvest-cheddar.webp"
     },
     {
       "productId": "nerds-clusters-rainbow",
@@ -680,7 +686,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 2.125,
         "notes": "Final image comparison selects Rainbow as the pink bag working match. Earlier Very Berry guess corrected. Another retailer shows 60 mg sodium; not merged."
-      }
+      },
+      "image": "vending-nerds-clusters-rainbow.webp"
     },
     {
       "productId": "nerds-big-chewy",
@@ -768,7 +775,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 4.25,
         "notes": "Source 99 g product. Only shortened panel fields were available; omitted nutrients remain null. A separate 170 g listing differs (36 g carbs, 28 g sugar); not merged."
-      }
+      },
+      "image": "vending-nerds-big-chewy.webp"
     },
     {
       "productId": "welchs-mixed-fruit",
@@ -861,7 +869,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 0.5675,
         "notes": "Mixed Fruit is a candidate; vending variety unconfirmed. Source omits saturated-fat amount and gives only a combined 0% line; no grams inferred."
-      }
+      },
+      "image": "vending-welchs-mixed-fruit.webp"
     },
     {
       "productId": "big-daddy-chocolate-chunk",
@@ -963,7 +972,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 1.0,
         "notes": "Reference interpretation of user-assumed regular cookie; exact recipe not confirmed. Double Chocolate has a different panel. Source was readable in indexed result; direct access can be blocked."
-      }
+      },
+      "image": "vending-big-daddy-chocolate-chunk.webp"
     },
     {
       "productId": "famous-amos-chocolate-chip",
@@ -1055,7 +1065,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 1.0,
         "notes": "Canadian listing selected. The cached US 56 g PDF differs (0 g trans fat); it is not substituted."
-      }
+      },
+      "image": "vending-famous-amos-chocolate-chip.webp"
     },
     {
       "productId": "dan-d-cashews-salted",
@@ -1148,7 +1159,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 1.6666666666666667,
         "notes": "Salted is a reference candidate; vending seasoning unconfirmed. Retailer lists potassium 0 mg; retain source value without treating it as lab verification."
-      }
+      },
+      "image": "vending-dan-d-cashews-salted.webp"
     },
     {
       "productId": "dan-d-rainbow-mix",
@@ -1242,7 +1254,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 1.2,
         "notes": "Source 1 kg product. Serving mass omitted: do not assign 50 g from a different database. Retailer publishes placeholder 0% daily values and calcium as 0 g with 3%; those misleading fields are not adopted."
-      }
+      },
+      "image": "vending-dan-d-rainbow-mix.webp"
     },
     {
       "productId": "takis-fuego",
@@ -1332,7 +1345,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 1.6,
         "notes": "Missing gram basis in retrieved page; retain per-18-chip values only. Other Canadian search listings mention 50 g but are not merged into this panel."
-      }
+      },
+      "image": "vending-takis-fuego.webp"
     },
     {
       "productId": "miss-vickies-salt-vinegar",
@@ -1419,7 +1433,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 0.8,
         "notes": ""
-      }
+      },
+      "image": "vending-miss-vickies-salt-vinegar.webp"
     },
     {
       "productId": "lays-baked-bbq",
@@ -1521,7 +1536,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 0.64,
         "notes": "Current Canadian manufacturer reference. Older brown-and-cream Bar-B-Q package matches the vending image; recipe version and vending package weight remain unverified."
-      }
+      },
+      "image": "vending-lays-baked-bbq.webp"
     },
     {
       "productId": "kurkure-green-chutney-india",
@@ -1613,7 +1629,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 0.36,
         "notes": "Foreign-market candidate only. The SFU import recipe is unverified; not a Canadian label match."
-      }
+      },
+      "image": "vending-kurkure-green-chutney-india.webp"
     },
     {
       "productId": "sunchips-french-onion",
@@ -1700,7 +1717,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 0.8,
         "notes": ""
-      }
+      },
+      "image": "vending-sunchips-french-onion.webp"
     },
     {
       "productId": "ruffles-baked-cheddar-us",
@@ -1822,7 +1840,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 1.0062893081761006,
         "notes": "Read visually from manufacturer PDF. Actual printed pack says 31.8 g despite conflicting PDF metadata. Vending flavour and market unconfirmed; not a Canadian match."
-      }
+      },
+      "image": "vending-ruffles-baked-cheddar-us.webp"
     },
     {
       "productId": "rold-gold-tiny-twists",
@@ -1924,7 +1943,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 0.94,
         "notes": "Tiny Twists is a reference candidate. Other retailer records differ (790 mg sodium, 4 g protein); not merged."
-      }
+      },
+      "image": "vending-rold-gold-tiny-twists.webp"
     },
     {
       "productId": "crispy-crunch",
@@ -2026,7 +2046,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 1.0,
         "notes": ""
-      }
+      },
+      "image": "vending-crispy-crunch.webp"
     },
     {
       "productId": "caramilk",
@@ -2128,7 +2149,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 1.0,
         "notes": "Selected single-bar listing. Another Canadian panel has 31 g carbs, 0.2 g trans fat and 150 mg potassium; not merged."
-      }
+      },
+      "image": "vending-caramilk.webp"
     },
     {
       "productId": "kitkat-original",
@@ -2230,7 +2252,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 1.0,
         "notes": "Selected single-bar page; manufacturer multipack page differs in sugar/fibre/trans values. Kept separate."
-      }
+      },
+      "image": "vending-kitkat-original.webp"
     },
     {
       "productId": "aero-milk",
@@ -2317,7 +2340,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 1.0,
         "notes": "Milk chocolate is the reference candidate; vending variety and pack weight unverified."
-      }
+      },
+      "image": "vending-aero-milk.webp"
     },
     {
       "productId": "hersheys-cookies-creme",
@@ -2419,7 +2443,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 1.0,
         "notes": "Visually transcribed from saved Canadian wrapper. See labels/hersheys-back.png."
-      }
+      },
+      "image": "vending-hersheys-cookies-creme.webp"
     },
     {
       "productId": "reeses-cups",
@@ -2521,7 +2546,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 1.0,
         "notes": "Visually transcribed from saved Canadian 3-cup wrapper; exact vending format still assumed. Retailer trans-fat value differs (0.1 g); package image retained."
-      }
+      },
+      "image": "vending-reeses-cups.webp"
     },
     {
       "productId": "oh-henry",
@@ -2623,7 +2649,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 1.0,
         "notes": "Retailer added-sugars 0 g and vitamin-D 0 look like unverified defaults and are not adopted."
-      }
+      },
+      "image": "vending-oh-henry.webp"
     },
     {
       "productId": "mentos-fruit",
@@ -2717,7 +2744,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 14,
         "notes": "Manufacturer confirms 10 kcal, 3 g carbs and 2 g sugar per piece. Rounded per-piece values must not be summed as an exact roll total."
-      }
+      },
+      "image": "vending-mentos-fruit.webp"
     },
     {
       "productId": "glosette-raisins",
@@ -2804,7 +2832,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 1.0,
         "notes": "Raisin variety is a candidate. Direct source access may be blocked; indexed nutrition table was readable. Missing micronutrients/cholesterol remain null."
-      }
+      },
+      "image": "vending-glosette-raisins.webp"
     },
     {
       "productId": "twix-original",
@@ -2906,7 +2935,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 1.0,
         "notes": "Retailer added-sugars 0 g is not treated as label-confirmed."
-      }
+      },
+      "image": "vending-twix-original.webp"
     },
     {
       "productId": "mentos-rainbow",
@@ -2995,7 +3025,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 14,
         "notes": "Manufacturer publishes five nutrients only. Do not infer omitted fields or scale rounded per-piece values into a roll total."
-      }
+      },
+      "image": "vending-mentos-rainbow.webp"
     },
     {
       "productId": "mr-big",
@@ -3082,7 +3113,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 1.0,
         "notes": "Reference candidate; vending identification tentative. Values are preserved as listed, including an unusually low protein value; source needs a package-label cross-check."
-      }
+      },
+      "image": "vending-mr-big.webp"
     },
     {
       "productId": "veggie-straws-original",
@@ -3185,7 +3217,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 1.0,
         "notes": "Selected Straws Original section, not Wavy Chips or Zesty Ranch. Source daily values appear misaligned (1 g saturated fat shown as 2%); do not copy DVs as verified. Sea Salt/Original vending equivalence is a working assumption."
-      }
+      },
+      "image": "vending-veggie-straws-original.webp"
     },
     {
       "productId": "popcorners-sea-salt",
@@ -3289,7 +3322,8 @@ window.nutritionVending = {
         },
         "scaleFactor": 0.56,
         "notes": "Multi-product page: transcribed the Sea Salt panel, not Kettle Corn or White Cheddar."
-      }
+      },
+      "image": "vending-popcorners-sea-salt.webp"
     }
   ]
 };

@@ -83,7 +83,12 @@ async def main():
             for kind in ('snack', 'drink'):
                 await tray.locator('[data-add-type="log"]').click()
                 await tray.locator(f'[data-added-kind="{kind}"]').click()
+                await expect(tray.locator('.add-tray-added-cancel')).to_have_text('Select')
                 await tray.locator('.add-tray-added-cancel').click()
+                await expect(tray.locator('#add-tray-title')).to_have_text('0 Selected')
+                await tray.locator('.add-tray-close').click()
+                await tray.locator('.add-tray-back').click()
+                await tray.locator('.add-tray-back').click()
                 await expect(tray.locator('#add-tray-types')).to_be_visible()
                 await expect(tray).to_be_visible()
             await tray.locator('[data-add-type="log"]').click()

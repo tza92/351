@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'reports/vending-machines/snacks/nutrition/nutrition.json'
 OUTPUT = ROOT / 'app/src/data/vending-machines.js'
 PACKAGES = ROOT / 'app/scripts/snack-package-sizes.json'
+PHOTOS = ROOT / 'app/assets/foods/vending-sources.json'
 FIELDS = {
     'calories_kcal': ('Calories', 'kcal'),
     'protein_g': ('Protein (g)', 'g'),
@@ -36,6 +37,7 @@ EXTRA_FIELDS = {
 def build():
     source = json.loads(SOURCE.read_text(encoding='utf-8'))
     package_data = json.loads(PACKAGES.read_text(encoding='utf-8'))
+    photos = json.loads(PHOTOS.read_text(encoding='utf-8'))['products'] if PHOTOS.exists() else {}
     labels = {label['id']: label for label in source['labels']}
     products = {}
     for slot in source['slots']:
@@ -70,6 +72,10 @@ def build():
                 'packageSize': package, 'scaleFactor': factor, 'notes': label.get('notes', ''),
             },
         }
+        if key in photos:
+            filename = photos[key]['filename']
+            assert (PHOTOS.parent / filename).is_file(), filename
+            products[key]['image'] = filename
     assert len(products) == 34
     assert sum(len(item['slots']) for item in products.values()) == 39
     published = {'researchedOn': source['researched_on'], 'machines': [{'id': 'snack-machine', 'name': 'Snack Machine'}],

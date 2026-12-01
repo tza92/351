@@ -54,6 +54,8 @@ async def main():
                         await page.mouse.move(x, y)
                         await page.mouse.down()
                     await expect(count).to_have_text('1 Selected')
+                    await expect(page.locator('.bottom-nav')).not_to_be_visible()
+                    assert await page.locator('.bottom-nav').evaluate('el => el.inert')
                     assert await page.evaluate('''before => {
                         const content = document.querySelector('.track-content');
                         return content.scrollHeight === before.height

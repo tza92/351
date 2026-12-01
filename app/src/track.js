@@ -432,6 +432,11 @@
         const text = document.createElement('div');
         const name = document.createElement('strong');
         name.textContent = entry.name;
+        const sizeSuffix = ` · ${entry.serving.split(',')[0].trim()}`;
+        if ((entry.ingredientGroup?.location === 'Starbucks' || entry.key?.includes(':starbucks-'))
+          && entry.serving.includes(',') && entry.name.endsWith(sizeSuffix)) {
+          name.textContent = entry.name.slice(0, -sizeSuffix.length);
+        }
         const serving = document.createElement('span');
         serving.className = 'track-food-serving';
         serving.textContent = entry.quantity === 1 ? entry.serving : `${number(entry.quantity)} servings · ${entry.serving}`;
@@ -498,7 +503,17 @@
             slot.append(card);
             itemsPanel.append(slot);
           }
-          ingredientItems.append(row);
+          if (ingredientGroup.location === 'Starbucks') {
+            const prefix = `${ingredientGroup.name} · `;
+            if (name.textContent.startsWith(prefix)) name.textContent = name.textContent.slice(prefix.length);
+            const base = name.textContent === ingredientGroup.name;
+            row.dataset.productBase = String(base);
+            if (base) ingredientItems.insertBefore(row, ingredientItems.querySelector('[data-product-base="false"]'));
+            else ingredientItems.append(row);
+            const card = ingredientItems.closest('.track-combo');
+            card.setAttribute('aria-label', ingredientGroup.name);
+            card.querySelector('.track-combo-title').hidden = Boolean(ingredientItems.querySelector('[data-product-base="true"]'));
+          } else ingredientItems.append(row);
         } else itemsPanel.append(row);
       });
       target.append(group);

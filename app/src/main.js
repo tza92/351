@@ -11,7 +11,9 @@ function syncModalFrame() {
     bottomSurface = `color-mix(in srgb, ${bottomSurface} 46.6667%, black)`;
   }
   const backdrop = modal ? getComputedStyle(modal, '::backdrop').backgroundColor : null;
-  const overlayBottom = modal?.id === 'add-tray' && modal.classList.contains('is-quick-add');
+  const overlayBottom = modal?.id === 'add-meal-dialog' || (modal?.id === 'add-tray'
+    && (modal.classList.contains('is-quick-add')
+      || (modal.classList.contains('is-added-items') && modal.classList.contains('is-selecting'))));
   window.parent.postMessage({ type: 'app-modal-state', open: Boolean(modal), bottomSurface, backdrop, overlayBottom }, origin);
 }
 
@@ -22,9 +24,9 @@ new MutationObserver(syncModalFrame).observe(document.body, {
 });
 window.addEventListener('load', syncModalFrame);
 window.addEventListener('resize', syncModalFrame);
-// Views can change while the dialog stays open. Preserve each view's original
-// frame geometry, including when selection hides the review footer. Only Quick
-// Add extends under the home indicator; selecting items must not resize a tray.
+// Views can change while the dialog stays open. Menu, Quick Add and See Added
+// selection scroll under the home indicator. Selection
+// anchors the tray's top while the preview makes that bottom space available.
 new MutationObserver(syncModalFrame).observe(document.querySelector('#add-tray'), {
   attributes: true,
   attributeFilter: ['class'],

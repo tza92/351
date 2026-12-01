@@ -103,7 +103,8 @@
   }
 
   function renderCalendar(focusDate = pendingDate) {
-    document.querySelector('.calendar-today').disabled = key(pendingDate) === key(today);
+    document.querySelector('.calendar-today').disabled = key(pendingDate) === key(today)
+      && month.getFullYear() === today.getFullYear() && month.getMonth() === today.getMonth();
     const menuCalendar = activeTrigger === menuTrigger;
     if (menuCalendar && focusDate > menuWeekEnd) focusDate = menuWeekEnd;
     next.disabled = menuCalendar && month >= new Date(today.getFullYear(), today.getMonth(), 1, 12);

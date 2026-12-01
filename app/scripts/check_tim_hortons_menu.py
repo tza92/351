@@ -80,7 +80,7 @@ async def main():
             await page.locator('.add-tray-save').click()
             saved = await page.evaluate('window.nutritionTrack.getEntries(document.querySelector(".app").dataset.selectedDate)')
             drink = next(item for item in saved if item['name'] == 'Vanilla Iced Latte')
-            assert drink['kind'] == 'drink' and drink['quantity'] == 2 and drink['calories'] == 210, drink
+            assert drink['kind'] == 'meal' and drink['meal'] == 'Breakfast' and drink['quantity'] == 2 and drink['calories'] == 210, drink
             assert drink['serving'] == 'Medium' and drink['macros'] == [33, 4.5, 8], drink
             assert drink['image'] == manifest['products']['Vanilla Iced Latte']['image']
             await page.evaluate("location.hash = 'menu'")
