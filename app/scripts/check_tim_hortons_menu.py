@@ -1,6 +1,7 @@
 """Check original-image coverage, sourced servings and Tim Hortons tracking."""
 import asyncio
 import csv
+import json
 from pathlib import Path
 
 from playwright.async_api import async_playwright, expect
@@ -9,6 +10,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 async def main():
+    manifest = json.loads((ROOT / 'app/assets/foods/tim-hortons-sources.json').read_text(encoding='utf-8'))
+    assert len(manifest['products']) == 31 and manifest['missing'] == []
     with (ROOT / 'reports/tim-hortons/image-extract-nutrition.csv').open(encoding='utf-8', newline='') as source:
         expected = {row['item']: row for row in csv.DictReader(source)
                     if row['status'] in {'guide_match', 'historical_guide_match', 'api_recipe_match'}}
@@ -27,16 +30,28 @@ async def main():
             await page.locator('[data-menu-location="Tim Hortons"]').click()
             rows = page.locator('.menu-foods .menu-food')
             await expect(rows).to_have_count(31)
+            await expect(rows.locator('.food-thumbnail img')).to_have_count(31)
+            await expect(rows.locator('.food-thumbnail--placeholder')).to_have_count(0)
+            await rows.locator('img').evaluate_all('''images => Promise.all(images.map(async image => {
+                image.loading = 'eager';
+                await image.decode();
+                if (!image.naturalWidth) throw new Error('Broken photo: ' + image.src);
+            }))''')
             assert set(await rows.locator('.food-name').all_text_contents()) == set(expected)
             data = await page.evaluate('window.nutritionTimHortons')
             for product in data['products']:
                 source = expected[product['name']]
+                photo = manifest['products'][product['name']]
+                assert product['image'] == photo['image']
+                assert photo['imageUrl'].startswith('https://cdn.sanity.io/images/czqk28jt/')
                 assert product['nutrition']['calories'] == float(source['calories_kcal'])
                 facts = {name: value for name, value, _ in product['nutrition']['nutrients']}
                 for column, name in [('protein_g', 'Protein (g)'), ('fat_g', 'Total Fat (g)'),
                                      ('carbohydrates_g', 'Total Carbohydrates (g)'), ('fibre_g', 'Dietary Fiber (g)')]:
                     assert facts[name] == float(source[column]), product['name']
             assert sum(product['nutrition']['historical'] for product in data['products']) == 6
+            assert all('bun pictured is not included' in product['nutrition']['notes']
+                       for product in data['products'] if product['name'] in ('Cream of Broccoli Soup', 'Chili'))
             await expect(page.locator('.station-chip')).to_have_count(12)
             await expect(page.locator('.menu-calendar-toggle')).not_to_be_visible()
             await expect(page.locator('.menu-foods')).to_have_attribute('aria-label', 'Tim Hortons food and drinks')
@@ -61,11 +76,13 @@ async def main():
             await page.locator('.portion-save').click()
             await rows.locator('.food-add').click()
             await expect(page.locator('#add-tray')).to_be_visible()
+            await expect(page.locator('.add-tray-items img').first).to_be_visible()
             await page.locator('.add-tray-save').click()
             saved = await page.evaluate('window.nutritionTrack.getEntries(document.querySelector(".app").dataset.selectedDate)')
             drink = next(item for item in saved if item['name'] == 'Vanilla Iced Latte')
             assert drink['kind'] == 'drink' and drink['quantity'] == 2 and drink['calories'] == 210, drink
             assert drink['serving'] == 'Medium' and drink['macros'] == [33, 4.5, 8], drink
+            assert drink['image'] == manifest['products']['Vanilla Iced Latte']['image']
             await page.evaluate("location.hash = 'menu'")
             # A lunch food chosen from a breakfast sheet must remain visible in review.
             await page.locator('.add-button').click()
@@ -82,6 +99,7 @@ async def main():
             saved = await page.evaluate('window.nutritionTrack.getEntries(document.querySelector(".app").dataset.selectedDate)')
             food = next(item for item in saved if item['name'] == 'BLT')
             assert food['meal'] == 'Lunch' and food['kind'] == 'meal' and food['calories'] == 490, food
+            assert food['image'] == manifest['products']['BLT']['image']
             await search.fill('')
             await page.evaluate("document.dispatchEvent(new CustomEvent('nutrition:datechange', {detail:{date:'2027-01-05'}}))")
             await expect(rows).to_have_count(31)
@@ -90,7 +108,7 @@ async def main():
             assert not errors, errors
             await page.close()
         await browser.close()
-    print('Tim Hortons passed at 320, 390 and 1100 px: exact coverage, nutrients, categories, historical labels, quantities, drink/food tracking and dates.')
+    print('Tim Hortons passed at 320, 390 and 1100 px: all 31 photos load, exact nutrients, historical labels, quantities, tray/track images and dates.')
 
 
 asyncio.run(main())

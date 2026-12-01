@@ -70,6 +70,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": true,
       "source": "https://www.timhortons.ca/nutrition-and-allergens",
+      "image": "tim-hortons-db4b57c98ee881e9.webp",
       "nutrition": {
         "name": "Original Blend Coffee",
         "portion": "Medium",
@@ -151,6 +152,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": true,
       "source": "https://www.timhortons.ca/nutrition-and-allergens",
+      "image": "tim-hortons-da361157f2968ce4.webp",
       "nutrition": {
         "name": "Decaf Coffee",
         "portion": "Medium",
@@ -232,6 +234,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": true,
       "source": "https://www.timhortons.ca/nutrition-and-allergens",
+      "image": "tim-hortons-d7d160bf2d553da0.webp",
       "nutrition": {
         "name": "Tea",
         "portion": "1 plain tea",
@@ -313,6 +316,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": true,
       "source": "https://www.timhortons.ca/nutrition-and-allergens",
+      "image": "tim-hortons-749902ec4388bc76.webp",
       "nutrition": {
         "name": "French Vanilla",
         "portion": "Medium",
@@ -394,6 +398,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": true,
       "source": "https://www.timhortons.ca/nutrition-and-allergens",
+      "image": "tim-hortons-79ce1e009640fa89.webp",
       "nutrition": {
         "name": "Hot Chocolate",
         "portion": "Medium",
@@ -475,6 +480,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": true,
       "source": "https://www.timhortons.ca/nutrition-and-allergens",
+      "image": "tim-hortons-abc59b9ba9683c5a.webp",
       "nutrition": {
         "name": "Latte",
         "portion": "Medium",
@@ -556,6 +562,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": true,
       "source": "https://www.timhortons.ca/nutrition-and-allergens",
+      "image": "tim-hortons-988674521fc55660.webp",
       "nutrition": {
         "name": "Cappuccino",
         "portion": "Medium",
@@ -637,6 +644,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": true,
       "source": "https://manuals.plus/m/861feec5a81e0bb8c2f9848c9b24fd69c3e74176f879669a217672890eccd678.pdf",
+      "image": "tim-hortons-2539ba899e3df880.webp",
       "nutrition": {
         "name": "Caramel Toffee Latte",
         "portion": "Medium",
@@ -718,6 +726,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": true,
       "source": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+%3D%3D+%22item%22+%26%26+%28%0Aname.en+match+%22%2AVanilla+Iced+Latte%2A%22+%7C%7C+name.en+match+%22%2AChocolate+Milk%2A%22+%7C%7C%0Aname.en+match+%22%2AWhite+Milk%2A%22+%7C%7C+name.en+match+%22%2AEspresso+Shot%2A%22+%7C%7C%0Aname.en+match+%22%2ASpring+Water%2A%22+%7C%7C+name.en+match+%22%2ASkim+Milk%2A%22+%7C%7C%0Aname.en+match+%22%2ASoy%2A%22+%7C%7C+name.en+match+%22%2AAlmond%2A%22%29%5D%0A%7B_id%2C+name%2C+nutrition%2C+nutritionWithModifiers%2C+productHierarchy%7D",
+      "image": "tim-hortons-02f2f4155bfbd24f.webp",
       "nutrition": {
         "name": "Vanilla Iced Latte",
         "portion": "Medium",
@@ -799,6 +808,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": true,
       "source": "https://www.timhortons.ca/nutrition-and-allergens",
+      "image": "tim-hortons-2304a5f75c5ec0c3.webp",
       "nutrition": {
         "name": "Iced Capp",
         "portion": "Medium",
@@ -880,6 +890,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": true,
       "source": "https://www.timhortons.ca/nutrition-and-allergens",
+      "image": "tim-hortons-16f05be11e636a54.webp",
       "nutrition": {
         "name": "Iced Capp Light",
         "portion": "Medium",
@@ -961,6 +972,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": true,
       "source": "https://timhortons-menus.ca/wp-content/uploads/2025/11/Tim-Hortons-Nutrition-Guide.pdf",
+      "image": "tim-hortons-c749de2a75bb8266.webp",
       "nutrition": {
         "name": "Caramel Iced Capp",
         "portion": "Medium",
@@ -1042,6 +1054,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": true,
       "source": "https://timhortons-menus.ca/wp-content/uploads/2025/11/Tim-Hortons-Nutrition-Guide.pdf",
+      "image": "tim-hortons-075ff6d37fc3afd0.webp",
       "nutrition": {
         "name": "Chocolate Creamy Chill",
         "portion": "Medium",
@@ -1123,6 +1136,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": true,
       "source": "https://www.timhortons.ca/nutrition-and-allergens",
+      "image": "tim-hortons-0f7e02019a713aa5.webp",
       "nutrition": {
         "name": "Iced Coffee",
         "portion": "Medium",
@@ -1204,6 +1218,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": true,
       "source": "https://www.timhortons.ca/nutrition-and-allergens",
+      "image": "tim-hortons-1bf57ad313764858.webp",
       "nutrition": {
         "name": "Frozen Lemonade",
         "portion": "Medium",
@@ -1285,6 +1300,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": true,
       "source": "https://manuals.plus/m/861feec5a81e0bb8c2f9848c9b24fd69c3e74176f879669a217672890eccd678.pdf",
+      "image": "tim-hortons-94f1b74461024393.webp",
       "nutrition": {
         "name": "Strawberry Smoothie",
         "portion": "Medium",
@@ -1366,6 +1382,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": true,
       "source": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+%3D%3D+%22item%22+%26%26+%28%0Aname.en+match+%22%2AVanilla+Iced+Latte%2A%22+%7C%7C+name.en+match+%22%2AChocolate+Milk%2A%22+%7C%7C%0Aname.en+match+%22%2AWhite+Milk%2A%22+%7C%7C+name.en+match+%22%2AEspresso+Shot%2A%22+%7C%7C%0Aname.en+match+%22%2ASpring+Water%2A%22+%7C%7C+name.en+match+%22%2ASkim+Milk%2A%22+%7C%7C%0Aname.en+match+%22%2ASoy%2A%22+%7C%7C+name.en+match+%22%2AAlmond%2A%22%29%5D%0A%7B_id%2C+name%2C+nutrition%2C+nutritionWithModifiers%2C+productHierarchy%7D",
+      "image": "tim-hortons-768be62d936f4ed6.webp",
       "nutrition": {
         "name": "1% Chocolate Milk",
         "portion": "Small",
@@ -1447,6 +1464,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": true,
       "source": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+%3D%3D+%22item%22+%26%26+%28%0Aname.en+match+%22%2AVanilla+Iced+Latte%2A%22+%7C%7C+name.en+match+%22%2AChocolate+Milk%2A%22+%7C%7C%0Aname.en+match+%22%2AWhite+Milk%2A%22+%7C%7C+name.en+match+%22%2AEspresso+Shot%2A%22+%7C%7C%0Aname.en+match+%22%2ASpring+Water%2A%22+%7C%7C+name.en+match+%22%2ASkim+Milk%2A%22+%7C%7C%0Aname.en+match+%22%2ASoy%2A%22+%7C%7C+name.en+match+%22%2AAlmond%2A%22%29%5D%0A%7B_id%2C+name%2C+nutrition%2C+nutritionWithModifiers%2C+productHierarchy%7D",
+      "image": "tim-hortons-ff6e4df73fbffd3f.webp",
       "nutrition": {
         "name": "2% White Milk",
         "portion": "Small",
@@ -1528,6 +1546,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": true,
       "source": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+%3D%3D+%22item%22+%26%26+%28%0Aname.en+match+%22%2AVanilla+Iced+Latte%2A%22+%7C%7C+name.en+match+%22%2AChocolate+Milk%2A%22+%7C%7C%0Aname.en+match+%22%2AWhite+Milk%2A%22+%7C%7C+name.en+match+%22%2AEspresso+Shot%2A%22+%7C%7C%0Aname.en+match+%22%2ASpring+Water%2A%22+%7C%7C+name.en+match+%22%2ASkim+Milk%2A%22+%7C%7C%0Aname.en+match+%22%2ASoy%2A%22+%7C%7C+name.en+match+%22%2AAlmond%2A%22%29%5D%0A%7B_id%2C+name%2C+nutrition%2C+nutritionWithModifiers%2C+productHierarchy%7D",
+      "image": "tim-hortons-58a8c2aeb31b20c8.webp",
       "nutrition": {
         "name": "Bottled Water",
         "portion": "1 serving",
@@ -1609,6 +1628,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": false,
       "source": "https://timhortons-menus.ca/wp-content/uploads/2025/11/Tim-Hortons-Nutrition-Guide.pdf",
+      "image": "tim-hortons-a6683f971bf57a00.webp",
       "nutrition": {
         "name": "Steak & Egg Homestyle Biscuit",
         "portion": "1 serving",
@@ -1690,6 +1710,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": false,
       "source": "https://www.timhortons.ca/nutrition-and-allergens",
+      "image": "tim-hortons-633329cd68748682.webp",
       "nutrition": {
         "name": "Bacon English Muffin",
         "portion": "1 serving",
@@ -1771,6 +1792,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": false,
       "source": "https://www.timhortons.ca/nutrition-and-allergens",
+      "image": "tim-hortons-6b6211bbacaf08a4.webp",
       "nutrition": {
         "name": "Sausage Homestyle Biscuit",
         "portion": "1 serving",
@@ -1852,6 +1874,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": false,
       "source": "https://www.timhortons.ca/nutrition-and-allergens",
+      "image": "tim-hortons-d5a63169b7d584bb.webp",
       "nutrition": {
         "name": "Bacon Homestyle Biscuit",
         "portion": "1 serving",
@@ -1933,6 +1956,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": false,
       "source": "https://www.timhortons.ca/nutrition-and-allergens",
+      "image": "tim-hortons-d22b2888124a3f94.webp",
       "nutrition": {
         "name": "Turkey Bacon Club",
         "portion": "1 serving",
@@ -2014,6 +2038,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": false,
       "source": "https://manuals.plus/m/861feec5a81e0bb8c2f9848c9b24fd69c3e74176f879669a217672890eccd678.pdf",
+      "image": "tim-hortons-f4c06045f576ff53.webp",
       "nutrition": {
         "name": "Roast Beef & Cheddar",
         "portion": "1 serving",
@@ -2095,6 +2120,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": false,
       "source": "https://www.timhortons.ca/nutrition-and-allergens",
+      "image": "tim-hortons-079df629a6d73459.webp",
       "nutrition": {
         "name": "BLT",
         "portion": "1 serving",
@@ -2176,6 +2202,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": false,
       "source": "https://www.timhortons.ca/nutrition-and-allergens",
+      "image": "tim-hortons-eac3e572f4a63dc4.webp",
       "nutrition": {
         "name": "Bacon Grilled Cheese Melt",
         "portion": "1 serving",
@@ -2257,6 +2284,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": false,
       "source": "https://www.timhortons.ca/nutrition-and-allergens",
+      "image": "tim-hortons-3aa4aeb4dc1d7dee.webp",
       "nutrition": {
         "name": "Cream of Broccoli Soup",
         "portion": "Regular",
@@ -2318,7 +2346,7 @@ window.nutritionTimHortons = {
         "timHortons": true,
         "historical": false,
         "basis": "Canadian nutrition · 2026-07",
-        "notes": "",
+        "notes": "Nutrition is for the soup or chili only; the bun pictured is not included.",
         "sourceUrl": "https://www.timhortons.ca/nutrition-and-allergens",
         "sourceEdition": "2026-07",
         "sourceProduct": "Cream of Broccoli Soup - Regular",
@@ -2338,6 +2366,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": false,
       "source": "https://www.timhortons.ca/nutrition-and-allergens",
+      "image": "tim-hortons-0d746fefd5c31125.webp",
       "nutrition": {
         "name": "Chili",
         "portion": "Regular",
@@ -2399,7 +2428,7 @@ window.nutritionTimHortons = {
         "timHortons": true,
         "historical": false,
         "basis": "Canadian nutrition · 2026-07",
-        "notes": "",
+        "notes": "Nutrition is for the soup or chili only; the bun pictured is not included.",
         "sourceUrl": "https://www.timhortons.ca/nutrition-and-allergens",
         "sourceEdition": "2026-07",
         "sourceProduct": "Chili - Regular",
@@ -2419,6 +2448,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": false,
       "source": "https://www.timhortons.ca/nutrition-and-allergens",
+      "image": "tim-hortons-9f2dcd5a2210e713.webp",
       "nutrition": {
         "name": "Hash Brown",
         "portion": "1 serving",
@@ -2500,6 +2530,7 @@ window.nutritionTimHortons = {
       "meats": [],
       "isBeverage": false,
       "source": "https://www.timhortons.ca/nutrition-and-allergens",
+      "image": "tim-hortons-122bfceee84f63fa.webp",
       "nutrition": {
         "name": "Potato Wedges",
         "portion": "1 serving",

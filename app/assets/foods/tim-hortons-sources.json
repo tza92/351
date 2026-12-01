@@ -1,0 +1,260 @@
+{
+  "source": "https://www.timhortons.ca/menu",
+  "products": {
+    "Original Blend Coffee": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_26547",
+      "sourceProduct": "Medium Coffee Original Blend",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/77e53a63cdb4c2fff4133ad75d1cae0730d2e190-1200x1200.png",
+      "image": "tim-hortons-db4b57c98ee881e9.webp"
+    },
+    "Decaf Coffee": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_26555",
+      "sourceProduct": "Medium Coffee Decaf",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/8f26d309e23cb23cc345a242cba5d7750dfafa6e-1200x1200.png",
+      "image": "tim-hortons-da361157f2968ce4.webp"
+    },
+    "Tea": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_26583",
+      "sourceProduct": "Medium Specialty Tea",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/201bc789b70f9fd32346608e28545ecec7014143-1200x1200.png",
+      "image": "tim-hortons-d7d160bf2d553da0.webp"
+    },
+    "French Vanilla": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_26567",
+      "sourceProduct": "Medium French Vanilla",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/9c9bb47cfb703a241dc2739f5ecd03e62625b4cd-1200x1200.png",
+      "image": "tim-hortons-749902ec4388bc76.webp"
+    },
+    "Hot Chocolate": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_26559",
+      "sourceProduct": "Medium Hot Chocolate",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/95ad9a07c682aa734918fb7b14ee409044cf7beb-1200x1200.png",
+      "image": "tim-hortons-79ce1e009640fa89.webp"
+    },
+    "Latte": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_26591",
+      "sourceProduct": "Medium Latte",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/bcd8c9144ffcde8508d6b5c29457a43ac21c638a-1200x1200.png",
+      "image": "tim-hortons-abc59b9ba9683c5a.webp"
+    },
+    "Cappuccino": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_30079",
+      "sourceProduct": "Medium Cappuccino",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/f27466e4da762b696c05fa437d8d80a00147ac9f-1200x1200.png",
+      "image": "tim-hortons-988674521fc55660.webp"
+    },
+    "Caramel Toffee Latte": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_68084",
+      "sourceProduct": "Medium Caramel Toffee Latte",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/e73311f05b710fa0ea872fe8298c250192c6791e-345x345.png",
+      "image": "tim-hortons-2539ba899e3df880.webp",
+      "background": "White backdrop removed with a Python product mask; transparent backdrop uses the app tile colour."
+    },
+    "Vanilla Iced Latte": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_30089",
+      "sourceProduct": "Medium Vanilla Iced Latte",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/5ce425ddb5501a76bb82cf3e3a11d2bcfaf64c8f-1200x1200.png",
+      "image": "tim-hortons-02f2f4155bfbd24f.webp"
+    },
+    "Iced Capp": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_26604",
+      "sourceProduct": "Medium Original Iced Capp",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/ed9bdbc2cfa7ba482896362d4f54bde262d137cb-1200x1200.png",
+      "image": "tim-hortons-2304a5f75c5ec0c3.webp"
+    },
+    "Iced Capp Light": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_26607",
+      "sourceProduct": "Medium Iced Capp Light",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/staging_th_ca/129d9705e90b02a9a5f26e680aa6124a6f2b0d6a-313x600.png",
+      "image": "tim-hortons-16f05be11e636a54.webp"
+    },
+    "Caramel Iced Capp": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_39525",
+      "sourceProduct": "Medium Caramel Iced Capp",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/staging_th_ca/f5432344250fc4e4f4cd6e656b0566d44df453c0-1024x1024.png",
+      "image": "tim-hortons-c749de2a75bb8266.webp",
+      "background": "White backdrop removed with a Python product mask; transparent backdrop uses the app tile colour."
+    },
+    "Chocolate Creamy Chill": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_26616",
+      "sourceProduct": "Medium Chocolate Creamy Chill",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/99480c4e04d4b02aa3c043a4d8ba8b555216289e-1200x1200.png",
+      "image": "tim-hortons-075ff6d37fc3afd0.webp"
+    },
+    "Iced Coffee": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_26601",
+      "sourceProduct": "Medium Iced Coffee",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/55307f508512874630f1d44aedbf807ae01a1ea4-1200x1200.png",
+      "image": "tim-hortons-0f7e02019a713aa5.webp"
+    },
+    "Frozen Lemonade": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_26613",
+      "sourceProduct": "Medium Frozen Lemonade",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/cd6531bc0f1585bbc40d8997c1b0762e94350732-1200x1200.png",
+      "image": "tim-hortons-1bf57ad313764858.webp"
+    },
+    "Strawberry Smoothie": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "cff654b5-db3f-42c4-9ce2-cb4ff60015b6",
+      "sourceProduct": "Strawberry Smoothie",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/a20bd1ecd5d9d83354f2dec1b040afd5fd7fdbf8-545x547.jpg",
+      "image": "tim-hortons-94f1b74461024393.webp",
+      "background": "White backdrop removed with a Python product mask; transparent backdrop uses the app tile colour."
+    },
+    "1% Chocolate Milk": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_26623",
+      "sourceProduct": "Small 1% Chocolate Milk",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/447174aaa33fb053fd17f133a9944e2283df649c-1200x1200.png",
+      "image": "tim-hortons-768be62d936f4ed6.webp"
+    },
+    "2% White Milk": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_26621",
+      "sourceProduct": "Small 2% White Milk",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/2d8bdd84c6f1a9e64324da877858e52d75982857-1200x1200.png",
+      "image": "tim-hortons-ff6e4df73fbffd3f.webp"
+    },
+    "Bottled Water": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_26633",
+      "sourceProduct": "Spring Water",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/ef2016a0bb76b910c72495e0240363c8253c3c89-1200x1200.png",
+      "image": "tim-hortons-58a8c2aeb31b20c8.webp"
+    },
+    "Steak & Egg Homestyle Biscuit": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_57276",
+      "sourceProduct": "Steak & Egg Breakfast Sandwich",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/7183f16d1e082196af7e7fad300acc2bb71447b6-682x608.png",
+      "image": "tim-hortons-a6683f971bf57a00.webp",
+      "background": "White backdrop removed with a Python product mask; transparent backdrop uses the app tile colour."
+    },
+    "Bacon English Muffin": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "WcpDmQVk870r2I8z9PzTWg",
+      "sourceProduct": "Bacon English Muffin",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/2297d3d8eeaf81794ae07c955c305a90f386ccde-1500x1000.png",
+      "image": "tim-hortons-633329cd68748682.webp"
+    },
+    "Sausage Homestyle Biscuit": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "zJfyJs26n0rqNLMqpl7H3u",
+      "sourceProduct": "Sausage Homestyle Biscuit NEED PLUs",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/staging_th_ca/81b5b4e85b6c7428a49daaa29980861424ba3cbd-1500x1000.png",
+      "image": "tim-hortons-6b6211bbacaf08a4.webp"
+    },
+    "Bacon Homestyle Biscuit": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "yc6QaCGRGsteoXmiALRkjP",
+      "sourceProduct": "Bacon Homestyle Biscuit",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/55b570ec5ab17277c95244da740eb3de128c7047-1500x1000.png",
+      "image": "tim-hortons-d5a63169b7d584bb.webp"
+    },
+    "Turkey Bacon Club": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_42798",
+      "sourceProduct": "Turkey Bacon Club",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/a36ff4af69a0138f6a6ee494d85aac469c335615-7315x5802.jpg",
+      "image": "tim-hortons-d22b2888124a3f94.webp",
+      "background": "White backdrop removed with a Python product mask; transparent backdrop uses the app tile colour."
+    },
+    "Roast Beef & Cheddar": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_57562",
+      "sourceProduct": "Roast Beef & Cheddar Artisan Sandwich",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/2b12ccb6034e9a7aa280c23676d9735696b976d8-8192x5461.jpg",
+      "image": "tim-hortons-f4c06045f576ff53.webp",
+      "background": "White backdrop removed with a Python product mask; transparent backdrop uses the app tile colour."
+    },
+    "BLT": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_27524",
+      "sourceProduct": "BLT Artisan Sandwich",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/e497da9eb6e0f9289cafd0d5fde718f86f6d4c9a-1200x1200.png",
+      "image": "tim-hortons-079df629a6d73459.webp"
+    },
+    "Bacon Grilled Cheese Melt": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_35680",
+      "sourceProduct": "Bacon Grilled Cheese Melt",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/d864071fb05cfdd29a5cdce4f69465e848d35317-1000x1000.png",
+      "image": "tim-hortons-eac3e572f4a63dc4.webp"
+    },
+    "Cream of Broccoli Soup": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_30859",
+      "sourceProduct": "Regular Cream of Broccoli Soup",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/c2dd9b432ca64adc3939d83038a20c41a2f14d8c-1000x1000.png",
+      "image": "tim-hortons-3aa4aeb4dc1d7dee.webp"
+    },
+    "Chili": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_26693",
+      "sourceProduct": "Regular Chili",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/15c3fd0755c4dd355e70f69034c4cea30a56316a-1000x1000.png",
+      "image": "tim-hortons-0d746fefd5c31125.webp"
+    },
+    "Hash Brown": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_26645",
+      "sourceProduct": "Hashbrown",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/0131ba462f0e93c20e0733efc79888e287ed4a54-1200x1200.png",
+      "image": "tim-hortons-9f2dcd5a2210e713.webp"
+    },
+    "Potato Wedges": {
+      "source": "https://www.timhortons.ca/menu",
+      "catalogueSource": "https://czqk28jt.api.sanity.io/v2021-06-07/data/query/prod_th_ca?query=%2A%5B_type+in+%5B%22item%22%2C+%22picker%22%5D+%26%26+defined%28name.en%29+%26%26+defined%28image%29%5D%0A%7B_id%2C+_type%2C+name%2C+image%7Basset-%3E%7B_id%2Curl%7D%2Ccrop%2Chotspot%7D%7D",
+      "sourceId": "item_26702",
+      "sourceProduct": "Potato Wedges",
+      "imageUrl": "https://cdn.sanity.io/images/czqk28jt/prod_th_ca/354f49fc876fc0589d19d345ae67cbaf671a5aac-1200x1200.png",
+      "image": "tim-hortons-122bfceee84f63fa.webp"
+    }
+  },
+  "missing": []
+}

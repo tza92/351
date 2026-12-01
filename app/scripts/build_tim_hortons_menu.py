@@ -15,6 +15,8 @@ DRINK_CATEGORIES = {'Coffee', 'Tea', 'Hot Beverages', 'Espresso Beverages',
 
 
 def build():
+    photo_manifest = ROOT / 'app/assets/foods/tim-hortons-sources.json'
+    photos = json.loads(photo_manifest.read_text(encoding='utf-8'))['products'] if photo_manifest.exists() else {}
     with SOURCE.open(encoding='utf-8-sig', newline='') as source:
         rows = [row for row in csv.DictReader(source) if row['status'] in COMPLETE]
     products, categories = [], {}
@@ -38,12 +40,15 @@ def build():
         notes = 'Recipe may have changed since this guide was published.' if historical else ''
         if row['item'] == 'Bottled Water':
             notes = 'Nutrition uses the published Spring Water recipe.'
+        if row['item'] in ('Cream of Broccoli Soup', 'Chili') and row['item'] in photos:
+            notes = 'Nutrition is for the soup or chili only; the bun pictured is not included.'
         name = row['item']
         products.append({
             'productId': slug(name), 'name': name, 'sourceName': name,
             'category': row['category'], 'meal': meal, 'station': station,
             'serving': portion, 'diets': [], 'meats': [], 'isBeverage': drink,
             'source': row['source_url'],
+            **({'image': photos[name]['image']} if name in photos else {}),
             'nutrition': {
                 'name': name, 'portion': portion, 'calories': float(row['calories_kcal']),
                 'nutrients': nutrients, 'ingredients': '', 'allergens': [],
