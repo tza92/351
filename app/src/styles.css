@@ -1181,6 +1181,12 @@ button:disabled {
   background: #0008;
 }
 
+/* Tray gestures already scroll, resize, and dismiss in JavaScript. Keep native
+   panning from taking over before the drag threshold, including nested lists. */
+.add-tray,
+.add-tray-review-content,
+#add-tray-added-items { touch-action: pinch-zoom; }
+
 .add-tray-pull-handle {
   position: absolute;
   z-index: 1;

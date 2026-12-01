@@ -33,9 +33,42 @@ async def main():
                     await page.mouse.up()
                     await page.wait_for_timeout(320)
 
+                async def jitter_pull(target):
+                    samples = await target.evaluate('''async target => {
+                        const tray = target.closest('.add-tray');
+                        const bounds = target.getBoundingClientRect();
+                        const x = bounds.left + Math.min(30, bounds.width / 2);
+                        const y = bounds.top + 15;
+                        const samples = [];
+                        const send = (type, distance) => {
+                            const event = new Event(type, {bubbles: true, cancelable: true});
+                            const touch = {identifier: 7, clientX: x, clientY: y + distance};
+                            event.touches = type === 'touchcancel' ? [] : [touch];
+                            event.changedTouches = [touch];
+                            target.dispatchEvent(event);
+                            return event;
+                        };
+                        send('touchstart', 0);
+                        // Small initial reversal, then one uninterrupted downward swipe.
+                        for (const distance of [-2, 0, 2, 5, 10, 18, 26]) {
+                            const event = send('touchmove', distance);
+                            const offset = new DOMMatrixReadOnly(getComputedStyle(tray).transform).m42;
+                            samples.push({distance, claimed: event.defaultPrevented, offset});
+                            await new Promise(resolve => setTimeout(resolve, 20));
+                        }
+                        send('touchcancel', 26);
+                        return samples;
+                    }''')
+                    assert all(sample['claimed'] for sample in samples), samples
+                    assert samples[-1]['offset'] > samples[-2]['offset'] > 0, samples
+                    await page.wait_for_timeout(320)
+                    assert await tray.evaluate('el => el.open && !el.style.transform')
+
                 await open_tray()
                 top = (await tray.bounding_box())['y']
                 meal = tray.locator('[data-add-type="meal"]')
+                await jitter_pull(meal)
+                await jitter_pull(tray.locator('#add-tray-title'))
                 await mouse_pull(meal, 30)
                 assert await tray.evaluate('el => el.open')
                 assert abs((await tray.bounding_box())['y'] - top) < 1
@@ -91,6 +124,15 @@ async def main():
                     await content.evaluate('el => el.scrollTop = 0')
                     await touch_pull(content, 120)
                     assert not await tray.evaluate('el => el.open')
+                await page.evaluate('''() => {
+                    const date = document.querySelector('.app').dataset.selectedDate;
+                    document.dispatchEvent(new CustomEvent('nutrition:mealpicked', {detail: {
+                        date, key: 'jitter-food', quantity: 1, kind: 'meal',
+                        food: {name: 'Jitter food', meal: 'Breakfast', serving: '1 serving'}
+                    }}));
+                }''')
+                await page.wait_for_timeout(320)
+                await jitter_pull(tray.locator('.add-tray-item').first)
                 assert not errors, errors
                 print(f'PASS {engine} {width}px: content pulls, spring return, flick, taps' + (', touch and scrolling' if engine == 'chromium' else ''))
                 await page.close()

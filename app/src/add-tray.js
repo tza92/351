@@ -37,6 +37,7 @@
   const actions = review.querySelector('.add-tray-actions');
   let selectingReview = false;
   let reviewAnchorTop;
+  let reviewAnchorMinHeight = 0;
   const selectedReview = new Set();
   const reviewRows = new Map();
   let reviewHold;
@@ -259,7 +260,7 @@
     // Add Meal and See Added must not shrink below it for short/empty lists.
     // Content previews and viewport percentages control expansion above that
     // floor; only a viewport too short to fit the baseline may lower it.
-    const floor = parseFloat(getComputedStyle(tray).minHeight) || 0;
+    const floor = Math.max(parseFloat(getComputedStyle(tray).minHeight) || 0, reviewAnchorMinHeight);
     const min = Math.min(Math.max(floor, Math.min(quickAddContentHeight, reviewCollapsedHeight)), viewport - 24);
     return { min, max: Math.max(min, Math.min(quickAddContentHeight, viewport * .86, 800)) };
   }
@@ -342,10 +343,13 @@
 
   function resizeTray(distance) {
     const { min, max } = trayHeights();
-    const height = tray.getBoundingClientRect().height;
+    const bounds = tray.getBoundingClientRect();
+    const height = bounds.height;
     const next = Math.max(min, Math.min(max, height + distance));
     if (reviewAnchorTop !== undefined) {
-      reviewAnchorTop = (window.visualViewport?.height || window.innerHeight) - next;
+      // The fixed tray's anchor and bounds share layout coordinates. Safari's
+      // visual viewport can be shorter while browser bars or the keyboard show.
+      reviewAnchorTop = bounds.bottom - next;
       tray.style.setProperty('--review-anchor-top', `${reviewAnchorTop}px`);
     }
     tray.style.setProperty('--quick-add-height', `${next}px`);
@@ -845,6 +849,7 @@
     if (saving || closing || selectingReview || review.hidden) return;
     // Anchor the sheet itself across both mode switches and iframe resizing.
     // Keep this anchor on cancellation; only its contents should transition.
+    if (reviewAnchorTop === undefined) reviewAnchorMinHeight = parseFloat(getComputedStyle(tray).minHeight) || 0;
     reviewAnchorTop = tray.getBoundingClientRect().top;
     tray.style.setProperty('--review-anchor-top', `${reviewAnchorTop}px`);
     tray.style.setProperty('--quick-add-height', `${tray.getBoundingClientRect().height}px`);
@@ -871,6 +876,7 @@
 
   function clearReviewAnchor() {
     reviewAnchorTop = undefined;
+    reviewAnchorMinHeight = 0;
     tray.classList.remove('is-review-anchored');
     tray.style.removeProperty('--review-anchor-top');
   }
@@ -1453,8 +1459,10 @@
         contentPull = undefined;
         return;
       }
-      if ((trayScrollContent()?.scrollTop || 0) > 1 || dy < 0) {
-        // The existing scroll handler owns the gesture until the list reaches its top.
+      const scroller = trayScrollContent();
+      const canCollapse = scroller && tray.getBoundingClientRect().height > trayHeights().min + .5;
+      if ((scroller?.scrollTop || 0) > 1 || dy < 0 || canCollapse) {
+        // Finish scrolling and collapsing before a downward pull can dismiss.
         contentPull.y = y;
         contentPull.time = event.timeStamp;
         return;
@@ -1502,8 +1510,14 @@
     startContentPull(event.target, touch.identifier, touch.clientX, touch.clientY, event.timeStamp);
   }, { capture: true, passive: true });
   tray.addEventListener('touchmove', (event) => {
+    if (event.touches.length !== 1) return;
     const touch = [...event.touches].find((touch) => touch.identifier === contentPull?.id);
-    if (touch) moveContentPull(event, touch.clientX, touch.clientY);
+    if (touch) {
+      // Claim the first move even below the pull threshold. Otherwise Safari can
+      // start native panning and cancel the remaining custom drag events.
+      if (event.cancelable) event.preventDefault();
+      moveContentPull(event, touch.clientX, touch.clientY);
+    }
   }, { capture: true, passive: false });
   ['touchend', 'touchcancel'].forEach((type) => tray.addEventListener(type, (event) => {
     const touch = [...event.changedTouches].find((touch) => touch.identifier === contentPull?.id);
