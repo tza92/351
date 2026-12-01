@@ -4,6 +4,7 @@
   const homeContent = document.querySelector('.dashboard');
   const menuContent = document.querySelector('.menu-content');
   const trackContent = document.querySelector('.track-content');
+  const socialContent = document.querySelector('.social-content');
   const mealSheet = document.querySelector('#add-meal-dialog');
   const selectionButton = mealSheet.querySelector('.add-meal-select');
   const selectionDone = mealSheet.querySelector('.add-meal-selection-done');
@@ -351,18 +352,22 @@
     closeMealMenu();
     const menu = page === 'menu';
     const track = page === 'track';
-    homeHeader.hidden = menu || track;
-    homeContent.hidden = menu || track;
+    const social = page === 'social';
+    homeHeader.hidden = menu || track || social;
+    homeContent.hidden = menu || track || social;
     menuContent.hidden = !menu;
     trackContent.hidden = !track;
+    socialContent.hidden = !social;
     app.classList.toggle('is-menu', menu);
     app.classList.toggle('is-track', track);
+    app.classList.toggle('is-social', social);
     if (menu && window.nutritionTrack) {
       updateFoods();
       filterFoods();
     }
     document.title = menu ? selectedLocation !== 'Dining Commons' ? `${selectedLocation} · Nutrition` : `${selectedMeal} Menu · Nutrition` : 'Today · Nutrition';
     if (track) document.title = 'Track · Nutrition';
+    if (social) document.title = 'Social · Nutrition';
     document.querySelectorAll('[data-page]').forEach((button) => {
       const active = button.dataset.page === page;
       button.classList.toggle('is-active', active);
@@ -372,8 +377,9 @@
     setMenuNotice();
     if (focus && menu) document.querySelector('#menu-title').focus({ preventScroll: true });
     if (focus && track) document.querySelector('#track-title').focus({ preventScroll: true });
+    if (focus && social) document.querySelector('#social-title').focus({ preventScroll: true });
     if (animate) {
-      const incoming = menu ? [menuContent] : track ? [trackContent] : [homeContent, homeHeader];
+      const incoming = menu ? [menuContent] : track ? [trackContent] : social ? [socialContent] : [homeContent, homeHeader];
       pageAnimations = incoming.map((element) => element.animate([
         { opacity: 0 },
         { opacity: 1 },
@@ -388,7 +394,7 @@
     button.addEventListener('click', () => { location.hash = button.dataset.page; });
   });
   document.querySelector('.intake .text-link').addEventListener('click', () => { location.hash = 'menu'; });
-  const pageFromHash = () => ['menu', 'track'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
+  const pageFromHash = () => ['menu', 'track', 'social'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
   window.addEventListener('hashchange', () => showPage(pageFromHash(), true));
 
   // Move the live menu into the sheet so its controls and IDs stay shared.

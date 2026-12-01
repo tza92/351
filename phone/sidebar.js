@@ -6,7 +6,7 @@ window.addEventListener('message', (event) => {
   if (event.source !== appFrame.contentWindow) return;
   if (location.protocol !== 'file:' && event.origin !== location.origin) return;
   if (event.data?.type === 'app-page-state') {
-    if (['home', 'menu', 'track'].includes(event.data.page)) {
+    if (['home', 'menu', 'track', 'social'].includes(event.data.page)) {
       previewScreen.classList.toggle('is-menu', event.data.page !== 'home');
       previewScreen.classList.toggle('is-track', event.data.page === 'track');
       previewScreen.classList.toggle('is-tab-selecting', ['menu', 'track'].includes(event.data.page) && event.data.tabSelecting === true);

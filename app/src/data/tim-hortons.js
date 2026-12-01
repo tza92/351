@@ -2,6 +2,26 @@
 window.nutritionTimHortons = {
   "categories": [
     {
+      "id": "tim-hortons-breakfast",
+      "name": "Breakfast",
+      "meal": "Breakfast"
+    },
+    {
+      "id": "tim-hortons-artisan-sandwiches",
+      "name": "Artisan Sandwiches",
+      "meal": "Lunch"
+    },
+    {
+      "id": "tim-hortons-soup-chili",
+      "name": "Soup & Chili",
+      "meal": "Lunch"
+    },
+    {
+      "id": "tim-hortons-sides",
+      "name": "Sides",
+      "meal": "Lunch"
+    },
+    {
       "id": "tim-hortons-coffee",
       "name": "Coffee",
       "meal": "Drink"
@@ -35,26 +55,6 @@ window.nutritionTimHortons = {
       "id": "tim-hortons-cold-beverages",
       "name": "Cold Beverages",
       "meal": "Drink"
-    },
-    {
-      "id": "tim-hortons-breakfast",
-      "name": "Breakfast",
-      "meal": "Breakfast"
-    },
-    {
-      "id": "tim-hortons-artisan-sandwiches",
-      "name": "Artisan Sandwiches",
-      "meal": "Lunch"
-    },
-    {
-      "id": "tim-hortons-soup-chili",
-      "name": "Soup & Chili",
-      "meal": "Lunch"
-    },
-    {
-      "id": "tim-hortons-sides",
-      "name": "Sides",
-      "meal": "Lunch"
     }
   ],
   "products": [

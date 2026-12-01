@@ -34,10 +34,6 @@ new MutationObserver(syncModalFrame).observe(document.querySelector('#add-tray')
 
 let activeOptionsButton = optionsButton;
 const sidebar = document.querySelector('#app-sidebar');
-const fullscreenButton = document.querySelector('.fullscreen-toggle');
-const fullscreenLabel = document.querySelector('.fullscreen-label');
-const fullscreenStatus = document.querySelector('#fullscreen-status');
-let switchingFullscreen = false;
 let closingSidebar = false;
 let sidebarFrameAnimation;
 
@@ -80,32 +76,8 @@ async function closeSidebar() {
   closingSidebar = false;
 }
 
-function fullscreenElement() {
-  return document.fullscreenElement || document.webkitFullscreenElement;
-}
-
-function supportsFullscreen() {
-  return document.documentElement.requestFullscreen
-    ? document.fullscreenEnabled !== false
-    : Boolean(document.documentElement.webkitRequestFullscreen) && document.webkitFullscreenEnabled !== false;
-}
-
-function syncFullscreen() {
-  const active = Boolean(fullscreenElement());
-  const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-  fullscreenLabel.textContent = active ? 'Exit full screen' : 'Full screen';
-  fullscreenButton.setAttribute('aria-pressed', String(active));
-  fullscreenButton.disabled = switchingFullscreen || (!active && (!supportsFullscreen() || standalone));
-  fullscreenStatus.textContent = standalone
-    ? 'Already running as a Home Screen app.'
-    : !active && !supportsFullscreen()
-      ? 'Full screen is unavailable in this browser. On iPhone, use Safari\u2019s Share menu, choose Add to Home Screen, and enable Open as Web App.'
-      : '';
-}
-
 document.querySelectorAll('.filter-button').forEach((button) => button.addEventListener('click', () => {
   activeOptionsButton = button;
-  syncFullscreen();
   sidebar.showModal();
   button.setAttribute('aria-expanded', 'true');
   syncSidebarAnimation();
@@ -128,30 +100,6 @@ sidebar.addEventListener('click', (event) => {
   }
 });
 
-fullscreenButton.addEventListener('click', async () => {
-  if (switchingFullscreen) return;
-  switchingFullscreen = true;
-  fullscreenButton.disabled = true;
-  let failed = false;
-  try {
-    if (fullscreenElement()) {
-      const exit = document.exitFullscreen || document.webkitExitFullscreen;
-      await exit.call(document);
-    } else {
-      const request = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
-      await request.call(document.documentElement);
-    }
-  } catch {
-    failed = true;
-  } finally {
-    switchingFullscreen = false;
-    syncFullscreen();
-    if (failed) fullscreenStatus.textContent = 'Could not change full screen. Try again or use your browser\u2019s full-screen control.';
-  }
-});
-document.addEventListener('fullscreenchange', syncFullscreen);
-document.addEventListener('webkitfullscreenchange', syncFullscreen);
-syncFullscreen();
 syncSidebarFrame(false);
 
 const moreButton = document.querySelector('.more-button');

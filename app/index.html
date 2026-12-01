@@ -23,6 +23,7 @@
     <script src="src/add-tray.js" defer></script>
     <script src="src/apple-keyboard.js" defer></script>
     <script src="src/track.js" defer></script>
+    <script src="src/social.js" defer></script>
   </head>
   <body>
     <!-- Google Material Symbols Outlined (Apache 2.0). -->
@@ -62,7 +63,7 @@
             </span>
             <svg class="icon title-chevron" aria-hidden="true"><use href="#expand-more"/></svg>
           </button>
-          <button class="filter-button" type="button" aria-label="App options" aria-haspopup="dialog" aria-expanded="false" aria-controls="app-sidebar">
+          <button class="filter-button" type="button" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="app-sidebar">
             <svg class="menu-lines" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5H21" vector-effect="non-scaling-stroke"/><path d="M9 16.5H21" stroke-width="2.1" vector-effect="non-scaling-stroke"/></svg>
           </button>
         </div>
@@ -273,7 +274,7 @@
                 </div>
               </div>
             </div>
-            <button class="filter-button" type="button" aria-label="App options" aria-haspopup="dialog" aria-expanded="false" aria-controls="app-sidebar">
+            <button class="filter-button" type="button" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="app-sidebar">
               <svg class="menu-lines" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5H21" vector-effect="non-scaling-stroke"/><path d="M9 16.5H21" stroke-width="2.1" vector-effect="non-scaling-stroke"/></svg>
             </button>
           </div>
@@ -315,7 +316,7 @@
             <button type="button" data-period="week" aria-pressed="false"><span>Week</span></button>
             <span class="track-period-indicator" aria-hidden="true"></span>
           </div>
-            <button class="filter-button" type="button" aria-label="App options" aria-haspopup="dialog" aria-expanded="false" aria-controls="app-sidebar">
+            <button class="filter-button" type="button" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="app-sidebar">
               <svg class="menu-lines" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5H21" vector-effect="non-scaling-stroke"/><path d="M9 16.5H21" stroke-width="2.1" vector-effect="non-scaling-stroke"/></svg>
             </button>
         </header>
@@ -361,6 +362,238 @@
         </div>
         <div class="track-week-placeholder" hidden><p>Week view is not ready yet.</p></div>
       </main>
+      <main class="social-content" aria-labelledby="social-title" hidden>
+        <header class="social-header track-header">
+          <h1 id="social-title" class="sr-only" tabindex="-1">Social</h1>
+          <div class="social-tabs track-period" role="group" aria-label="Social view">
+            <button type="button" data-social-view="check-in" aria-pressed="false" aria-controls="social-check-in"><span>Check In</span></button>
+            <button type="button" data-social-view="happening" aria-pressed="true" aria-controls="social-happening"><span>What’s Good</span></button>
+            <span class="track-period-indicator" aria-hidden="true"></span>
+          </div>
+          <button class="filter-button" type="button" aria-label="Open settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="app-sidebar">
+            <svg class="menu-lines" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5H21" vector-effect="non-scaling-stroke"/><path d="M9 16.5H21" stroke-width="2.1" vector-effect="non-scaling-stroke"/></svg>
+          </button>
+        </header>
+        <div id="social-check-in" class="is-locked" role="region" aria-label="Check In" hidden>
+          <div id="social-collection" class="social-sections" inert>
+            <h2 class="social-collection-title" tabindex="-1">Your Collection</h2>
+            <section class="social-badge-group" aria-labelledby="social-timing-title">
+              <h2 id="social-timing-title" class="social-badge-group-title">Arrival</h2>
+              <div class="social-badges">
+                <article class="social-badge-card">
+                  <div class="social-badge-heading">
+                    <span class="social-badge-icon" aria-hidden="true">🐦</span>
+                    <span class="social-badge-count" aria-label="Your count: 14 times">14x</span>
+                  </div>
+                  <h3>Early Bird</h3>
+                  <p>Among the earliest arrivals for a meal.</p>
+                </article>
+                <article class="social-badge-card">
+                  <div class="social-badge-heading">
+                    <span class="social-badge-icon" aria-hidden="true">🏁</span>
+                    <span class="social-badge-count" aria-label="Your count: 8 times">8x</span>
+                  </div>
+                  <h3>Closing Crew</h3>
+                  <p>Among the last diners to arrive for a meal.</p>
+                </article>
+                <article class="social-badge-card">
+                  <div class="social-badge-heading">
+                    <span class="social-badge-icon" aria-hidden="true">🐝</span>
+                    <span class="social-badge-count" aria-label="Your count: 27 times">27x</span>
+                  </div>
+                  <h3>Rush Hour</h3>
+                  <p>Arrived during a peak dining period.</p>
+                </article>
+                <article class="social-badge-card">
+                  <div class="social-badge-heading">
+                    <span class="social-badge-icon" aria-hidden="true">🧭</span>
+                    <span class="social-badge-count" aria-label="Your count: 6 times">6x</span>
+                  </div>
+                  <h3>Against the Crowd</h3>
+                  <p>Arrived during an unusually quiet period.</p>
+                </article>
+                <article class="social-badge-card">
+                  <div class="social-badge-heading">
+                    <span class="social-badge-icon" aria-hidden="true">💎</span>
+                    <span class="social-badge-count" aria-label="Your count: 1 time">1x</span>
+                  </div>
+                  <h3>Rare Timing</h3>
+                  <p>Arrived at an exceptionally uncommon time.</p>
+                </article>
+                <article class="social-badge-card">
+                  <div class="social-badge-heading">
+                    <span class="social-badge-icon" aria-hidden="true">🌊</span>
+                    <span class="social-badge-count" aria-label="Your count: 11 times">11x</span>
+                  </div>
+                  <h3>Turning Tide</h3>
+                  <p>Arrived as the dining hall began getting busier.</p>
+                </article>
+              </div>
+            </section>
+            <section class="social-badge-group" aria-labelledby="social-routine-title">
+              <h2 id="social-routine-title" class="social-badge-group-title">Routine</h2>
+              <div class="social-badges">
+                <article class="social-badge-card">
+                  <div class="social-badge-heading">
+                    <span class="social-badge-icon" aria-hidden="true">🕰️</span>
+                    <span class="social-badge-count" aria-label="Your count: 32 times">32x</span>
+                  </div>
+                  <h3>Like Clockwork</h3>
+                  <p>Arrived around your usual time.</p>
+                </article>
+                <article class="social-badge-card">
+                  <div class="social-badge-heading">
+                    <span class="social-badge-icon" aria-hidden="true">🧸</span>
+                    <span class="social-badge-count" aria-label="Your count: 19 times">19x</span>
+                  </div>
+                  <h3>Creature of Habit</h3>
+                  <p>Maintained a remarkably consistent dining routine.</p>
+                </article>
+                <article class="social-badge-card">
+                  <div class="social-badge-heading">
+                    <span class="social-badge-icon" aria-hidden="true">🦋</span>
+                    <span class="social-badge-count" aria-label="Your count: 9 times">9x</span>
+                  </div>
+                  <h3>Change of Pace</h3>
+                  <p>Arrived at a different time than usual.</p>
+                </article>
+                <article class="social-badge-card">
+                  <div class="social-badge-heading">
+                    <span class="social-badge-icon" aria-hidden="true">🗺️</span>
+                    <span class="social-badge-count" aria-label="Your count: 2 times">2x</span>
+                  </div>
+                  <h3>Uncharted Territory</h3>
+                  <p>Visited during a time window you've never visited before.</p>
+                </article>
+                <article class="social-badge-card">
+                  <div class="social-badge-heading">
+                    <span class="social-badge-icon" aria-hidden="true">🔄</span>
+                    <span class="social-badge-count" aria-label="Your count: 13 times">13x</span>
+                  </div>
+                  <h3>Déjà Vu</h3>
+                  <p>Repeated your arrival pattern from last week.</p>
+                </article>
+                <article class="social-badge-card">
+                  <div class="social-badge-heading">
+                    <span class="social-badge-icon" aria-hidden="true">👋</span>
+                    <span class="social-badge-count" aria-label="Your count: 3 times">3x</span>
+                  </div>
+                  <h3>Long Time No See</h3>
+                  <p>Returned after an extended absence.</p>
+                </article>
+              </div>
+            </section>
+            <section class="social-badge-group" aria-labelledby="social-familiar-faces-title">
+              <h2 id="social-familiar-faces-title" class="social-badge-group-title">Social Connection</h2>
+              <div class="social-badges">
+                <article class="social-badge-card">
+                  <div class="social-badge-heading">
+                    <span class="social-badge-icon" aria-hidden="true">🤝</span>
+                    <span class="social-badge-count" aria-label="Your count: 17 times">17x</span>
+                  </div>
+                  <h3>Familiar Face</h3>
+                  <p>Shared five mealtimes with the same student.</p>
+                </article>
+                <article class="social-badge-card">
+                  <div class="social-badge-heading">
+                    <span class="social-badge-icon" aria-hidden="true">👥</span>
+                    <span class="social-badge-count" aria-label="Your count: 7 times">7x</span>
+                  </div>
+                  <h3>The Usual Crowd</h3>
+                  <p>Reunited with a significant portion of yesterday's dining crowd.</p>
+                </article>
+                <article class="social-badge-card">
+                  <div class="social-badge-heading">
+                    <span class="social-badge-icon" aria-hidden="true">🪞</span>
+                    <span class="social-badge-count" aria-label="Your count: 4 times">4x</span>
+                  </div>
+                  <h3>Parallel Lives</h3>
+                  <p>Another student follows a remarkably similar dining schedule.</p>
+                </article>
+                <article class="social-badge-card">
+                  <div class="social-badge-heading">
+                    <span class="social-badge-icon" aria-hidden="true">🧩</span>
+                    <span class="social-badge-count" aria-label="Your count: 5 times">5x</span>
+                  </div>
+                  <h3>Small World</h3>
+                  <p>Repeatedly crossed paths with someone across different meal periods.</p>
+                </article>
+                <article class="social-badge-card">
+                  <div class="social-badge-heading">
+                    <span class="social-badge-icon" aria-hidden="true">✨</span>
+                    <span class="social-badge-count" aria-label="Your count: 2 times">2x</span>
+                  </div>
+                  <h3>Unexpected Reunion</h3>
+                  <p>Overlapped with a familiar diner after several days apart.</p>
+                </article>
+                <article class="social-badge-card">
+                  <div class="social-badge-heading">
+                    <span class="social-badge-icon" aria-hidden="true">🏘️</span>
+                    <span class="social-badge-count" aria-label="Your count: 6 times">6x</span>
+                  </div>
+                  <h3>Inner Circle</h3>
+                  <p>Consistently shared mealtimes with the same group of students.</p>
+                </article>
+              </div>
+            </section>
+          </div>
+          <div class="social-check-in-gate">
+            <div class="social-check-in-intro">
+              <h2>Another visit, another discovery</h2>
+              <button class="social-primary social-check-in-send" type="button" aria-controls="social-collection">Check in</button>
+            </div>
+            <p class="social-check-in-status sr-only" role="status"></p>
+          </div>
+        </div>
+        <div id="social-happening" class="social-sections" role="region" aria-label="What’s Good">
+          <article class="social-post social-top-items" aria-labelledby="social-top-items-title">
+            <header class="social-post-heading">
+              <p class="social-post-age">5 days ago</p>
+              <h2 id="social-top-items-title">Top Items Last Week</h2>
+            </header>
+            <div class="social-weekly-stats">
+              <p class="social-stats-total">400 servings <span>&middot; Kitchen totals</span></p>
+              <ol id="social-item-results" class="social-item-results" aria-label="Items ranked by servings">
+                <li class="social-item-result" style="--result-share: 100%"><strong>124<span class="sr-only"> servings</span></strong><span>Crispy Chicken Burger</span></li>
+                <li class="social-item-result" style="--result-share: 77.4%"><strong>96<span class="sr-only"> servings</span></strong><span>Butter Chicken</span></li>
+                <li class="social-item-result" style="--result-share: 58.1%"><strong>72<span class="sr-only"> servings</span></strong><span>Sweet Potato Fries</span></li>
+                <li class="social-item-result" style="--result-share: 41.9%" data-more-items hidden><strong>52<span class="sr-only"> servings</span></strong><span>Margherita Pizza</span></li>
+                <li class="social-item-result" style="--result-share: 29%" data-more-items hidden><strong>36<span class="sr-only"> servings</span></strong><span>Caesar Salad</span></li>
+                <li class="social-item-result" style="--result-share: 16.1%" data-more-items hidden><strong>20<span class="sr-only"> servings</span></strong><span>Chocolate Chip Cookie</span></li>
+              </ol>
+              <button class="social-items-toggle" type="button" aria-expanded="false" aria-controls="social-item-results">See more</button>
+            </div>
+          </article>
+          <article class="social-post social-salad-post" aria-labelledby="social-salad-title">
+            <header class="social-post-heading">
+              <p class="social-post-age">6 days ago</p>
+              <h2 id="social-salad-title">Best Salad Recipes for November</h2>
+            </header>
+            <div id="social-salad-list" class="social-salad-recipes">
+              <section class="social-salad-recipe" aria-labelledby="social-greek-salad-title">
+                <img src="assets/foods/dinner-rotating-greek-salad.jpg" alt="Greek salad" loading="lazy" width="72" height="72">
+                <div><h3 id="social-greek-salad-title">Greek Crunch</h3><button class="social-recipe-toggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="social-greek-ingredients">See list</button></div>
+                  <div class="social-post-votes" role="group" aria-label="Rate Greek Crunch">
+                    <button type="button" data-post-vote="1" aria-label="Upvote Greek Crunch" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 8h-5v10H9V11H4Z"/></svg></button>
+                    <output class="social-post-score" aria-label="Score for Greek Crunch" aria-live="polite">128</output>
+                    <button type="button" data-post-vote="-1" aria-label="Downvote Greek Crunch" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 21 8-8h-5V3H9v10H4Z"/></svg></button>
+                  </div>
+              </section>
+              <section class="social-salad-recipe" aria-labelledby="social-quinoa-salad-title">
+                <img src="assets/foods/lunch-rotating-mango-quinoa-salad.jpg" alt="Mango quinoa salad" loading="lazy" width="72" height="72">
+                <div><h3 id="social-quinoa-salad-title">Mango Quinoa Bowl</h3><button class="social-recipe-toggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="social-quinoa-ingredients">See list</button></div>
+                  <div class="social-post-votes" role="group" aria-label="Rate Mango Quinoa Bowl">
+                    <button type="button" data-post-vote="1" aria-label="Upvote Mango Quinoa Bowl" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 8h-5v10H9V11H4Z"/></svg></button>
+                    <output class="social-post-score" aria-label="Score for Mango Quinoa Bowl" aria-live="polite">76</output>
+                    <button type="button" data-post-vote="-1" aria-label="Downvote Mango Quinoa Bowl" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 21 8-8h-5V3H9v10H4Z"/></svg></button>
+                  </div>
+              </section>
+            </div>
+
+          </article>
+
+        </div>
+      </main>
       <button class="menu-back-to-top" type="button" aria-label="Back to top" title="Back to top" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
       </button>
@@ -382,7 +615,7 @@
           <svg class="icon" aria-hidden="true"><use href="#track"/></svg>
           <span>Track</span>
         </button>
-        <button class="nav-item" type="button">
+        <button class="nav-item" type="button" data-page="social">
           <svg class="icon" aria-hidden="true"><use href="#social"/></svg>
           <span>Social</span>
         </button>
@@ -489,18 +722,41 @@
     </dialog>
     <dialog id="app-sidebar" class="app-sidebar" aria-labelledby="sidebar-title">
       <div class="sidebar-heading">
-        <h2 id="sidebar-title" tabindex="-1" autofocus>App options</h2>
-        <button class="sidebar-close" type="button" aria-label="Close app options">
+        <h2 id="sidebar-title" tabindex="-1" autofocus>Settings</h2>
+        <button class="sidebar-close" type="button" aria-label="Close settings">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
         </button>
       </div>
-      <div class="sidebar-display">
-        <button class="fullscreen-toggle" type="button" aria-pressed="false" aria-describedby="fullscreen-status">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg>
-          <span class="fullscreen-label">Full screen</span>
+      <div class="sidebar-feedback">
+        <button class="sidebar-feedback-toggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="social-feedback-dialog">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h13M4 9h13M4 13h7M4 17h5m3 3 1-4 7-7 3 3-7 7-4 1Zm6-9 3 3"/></g></svg>
+          <span>Dining Commons Feedback</span>
         </button>
-        <p id="fullscreen-status" class="fullscreen-status" role="status"></p>
       </div>
+    </dialog>
+    <dialog id="social-greek-ingredients" class="social-recipe-dialog" aria-labelledby="social-greek-ingredients-title">
+      <header><h2 id="social-greek-ingredients-title">Greek Crunch</h2><form method="dialog"><button type="submit" aria-label="Close ingredient list" autofocus>&times;</button></form></header>
+      <p>Ingredients</p>
+      <ul><li>Cucumber</li><li>Tomato</li><li>Peppers</li><li>Olives</li><li>Feta</li><li>Olive oil</li><li>Lemon</li></ul>
+    </dialog>
+    <dialog id="social-quinoa-ingredients" class="social-recipe-dialog" aria-labelledby="social-quinoa-ingredients-title">
+      <header><h2 id="social-quinoa-ingredients-title">Mango Quinoa Bowl</h2><form method="dialog"><button type="submit" aria-label="Close ingredient list" autofocus>&times;</button></form></header>
+      <p>Ingredients</p>
+      <ul><li>Quinoa</li><li>Mango</li><li>Leafy greens</li><li>Chickpeas</li><li>Lime</li></ul>
+    </dialog>
+    <dialog id="social-feedback-dialog" class="track-notes-dialog" aria-labelledby="social-feedback-title" aria-describedby="social-feedback-caption">
+      <header class="track-notes-heading">
+        <button class="social-feedback-close track-notes-close" type="button" aria-label="Close feedback"><svg class="icon" viewBox="0 -960 960 960" aria-hidden="true"><path d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z"/></svg></button>
+        <h2 id="social-feedback-title" class="sr-only">Dining Commons Feedback</h2>
+        <button class="social-feedback-send track-notes-save" type="submit" form="social-feedback-form" disabled>Send</button>
+      </header>
+      <form id="social-feedback-form" class="social-feedback-form">
+        <label for="social-feedback">Help us improve your dining experience</label>
+        <p id="social-feedback-caption" class="social-caption">This demo saves feedback on this device. It won’t be sent to Dining Commons.</p>
+        <textarea id="social-feedback" maxlength="1000" placeholder="What’s working well? What could be better?" required autofocus></textarea>
+        <p class="social-feedback-status" role="status"></p>
+      </form>
+      <apple-keyboard for="social-feedback"></apple-keyboard>
     </dialog>
     <dialog id="menu-filter-dialog" class="menu-filter-dialog" aria-labelledby="menu-filter-title">
       <form method="dialog">
