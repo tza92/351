@@ -445,7 +445,6 @@
         button.className = 'food-quantity track-edit';
         button.type = 'button';
         button.setAttribute('aria-label', `Edit ${entry.name}`);
-        button.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#edit"/></svg>';
         const amount = document.createElement('span');
         amount.className = 'food-quantity-value';
         amount.textContent = number(entry.quantity);
