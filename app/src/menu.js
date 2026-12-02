@@ -1085,7 +1085,7 @@
       </button>
       <div class="food-controls">
         <button class="food-quantity" type="button" data-action="edit" aria-label="Edit ${escapeHtml(food.name)} quantity, ${foodAmountLabel(food, food.quantity)}" aria-haspopup="dialog" aria-controls="portion-dialog">
-          <span class="food-quantity-value">${food.quantity}</span>${icon('edit')}
+          <span class="food-quantity-value">${food.quantity}</span>
         </button>
         <button class="food-add" type="button" data-action="add">${icon('plus')}${icon('check')}</button>
       </div>`;

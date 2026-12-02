@@ -2900,32 +2900,34 @@ body:has(> #add-tray[open].is-selecting) .bottom-nav {
   z-index: 1;
   display: flex;
   align-items: center;
-  /* The add circle is inset 4px inside its click target. */
+  /* The circles are inset 2px inside their click targets. */
   gap: 6px;
 }
 
 .food-quantity {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-width: 0;
+  width: 46px;
   height: 56px;
-  padding: 0 10px;
-  border-radius: 18px;
+  padding: 0;
+  border-radius: 50%;
 }
 
 .food-quantity::before,
 .food-add::before {
   position: absolute;
-  inset: 10px 0;
+  inset: 7px 2px;
   border-radius: inherit;
   background: var(--icon-surface);
   content: "";
 }
 
+.food-quantity::before,
 .food-quantity::after {
-  inset: 10px 0;
+  inset: 7px 2px;
 }
 
 .food-quantity:focus-visible,
@@ -2943,16 +2945,10 @@ body:has(> #add-tray[open].is-selecting) .bottom-nav {
   position: relative;
 }
 
-.food-quantity .icon {
-  width: 14px;
-  height: 14px;
-  color: var(--muted);
-}
-
 .food-quantity-value {
   min-width: 12px;
   text-align: center;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
@@ -2965,33 +2961,24 @@ body:has(> #add-tray[open].is-selecting) .bottom-nav {
   background: var(--primary);
 }
 
-/* Keep the icon's space so the pill stays the same size in both states. */
-.food-quantity.has-added .food-quantity-value {
-  transform: translateX(10px);
-}
-
-.food-quantity.has-added .icon {
-  opacity: 0;
-  transform: translateX(4px) scale(.75);
-}
-
 .food-add {
   display: grid;
+  flex-shrink: 0;
   place-items: center;
-  width: 44px;
+  width: 46px;
   height: 56px;
   border-radius: 50%;
 }
 
 .food-add::before,
 .food-add::after {
-  inset: 10px 4px;
+  inset: 7px 2px;
 }
 
 .food-add .icon {
   grid-area: 1 / 1;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
 }
 
 .food-add .icon + .icon {
@@ -3040,7 +3027,6 @@ body:has(> #add-tray[open].is-selecting) .bottom-nav {
   }
 
   .food-quantity-value,
-  .food-quantity .icon,
   .food-add .icon {
     transition: opacity .2s, transform .25s cubic-bezier(.2, .8, .2, 1);
   }
