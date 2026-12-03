@@ -3,15 +3,26 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#161618">
+    <meta name="theme-color" content="#fff">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <title>iPhone 17 Preview</title>
     <link rel="preload" href="phone/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="phone/styles.css">
+    <script src="phone/preview-background.js" defer></script>
     <script src="phone/sidebar.js" defer></script>
   </head>
   <body>
     <main class="stage" aria-label="iPhone 17 preview">
+      <div class="preview-background-toggle" role="group" aria-label="Preview background">
+        <label class="preview-background-option" title="Light mode">
+          <input type="radio" name="preview-background" value="white" checked autocomplete="off" aria-label="Light mode">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+        </label>
+        <label class="preview-background-option" title="Dark mode">
+          <input type="radio" name="preview-background" value="black" autocomplete="off" aria-label="Dark mode">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13.3A9 9 0 0 1 10.7 3.1 9 9 0 1 0 20.9 13.3Z"/></svg>
+        </label>
+      </div>
       <div class="device-space">
         <div class="iphone">
           <span class="side-button side-button--action" aria-hidden="true"></span>

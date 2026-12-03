@@ -825,8 +825,8 @@
     notesDialog.classList.remove('is-closing');
     closingNotes = false;
   }
-  document.querySelector('.track-notes-close').addEventListener('click', closeNotes);
-  document.querySelector('.track-notes-save').addEventListener('click', () => {
+  notesDialog.querySelector('.track-notes-close').addEventListener('click', closeNotes);
+  notesDialog.querySelector('.track-notes-save').addEventListener('click', () => {
     dayLog(notesDate || selected).note = note.value;
     status.textContent = persist() ? 'Saved' : status.textContent;
     closeNotes();

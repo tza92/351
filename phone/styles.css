@@ -13,9 +13,21 @@
 }
 
 body {
+  --preview-background: #fff;
+  --preview-control-background: #f1f1f2;
+  --preview-control-selection: #fff;
+  --preview-control-color: #161618;
+
   margin: 0;
-  background: #161618;
+  background: var(--preview-background);
   font-family: "Inter", sans-serif;
+}
+
+body[data-preview-background="black"] {
+  --preview-background: #161618;
+  --preview-control-background: #27282b;
+  --preview-control-selection: #45464c;
+  --preview-control-color: #f5f5f5;
 }
 
 .stage {
@@ -24,11 +36,100 @@ body {
   --preview-scale: calc(2 / 3);
   --page-padding: 24px;
 
+  position: relative;
   display: grid;
   place-items: center;
   min-width: calc(var(--device-width) * var(--preview-scale) + 2 * var(--page-padding));
   min-height: 100dvh;
   padding: var(--page-padding);
+}
+
+.preview-background-toggle {
+  --option-width: 44px;
+  --option-gap: 2px;
+  --toggle-padding: 3px;
+
+  position: absolute;
+  z-index: 1;
+  inset: var(--page-padding) var(--page-padding) auto auto;
+  display: flex;
+  gap: var(--option-gap);
+  padding: var(--toggle-padding);
+  border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  border-radius: 999px;
+  background: var(--preview-control-background);
+  color: var(--preview-control-color);
+}
+
+.preview-background-toggle::before {
+  position: absolute;
+  inset: var(--toggle-padding) auto var(--toggle-padding) var(--toggle-padding);
+  width: var(--option-width);
+  border-radius: inherit;
+  background: var(--preview-control-selection);
+  box-shadow: 0 1px 3px #0002;
+  pointer-events: none;
+  content: "";
+}
+
+.preview-background-toggle:has(input[value="black"]:checked)::before {
+  transform: translateX(calc(var(--option-width) + var(--option-gap)));
+}
+
+.preview-background-option {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--option-width);
+  height: 36px;
+  border-radius: inherit;
+  cursor: pointer;
+}
+
+.preview-background-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.preview-background-option svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .65;
+  pointer-events: none;
+}
+
+.preview-background-option:has(input:checked) svg,
+.preview-background-option:hover svg {
+  opacity: 1;
+}
+
+.preview-background-option:has(input:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body.animate-preview-background {
+    transition: background-color 280ms ease-in-out;
+  }
+
+  .animate-preview-background .preview-background-toggle {
+    transition: background-color 280ms ease-in-out, border-color 280ms ease-in-out, color 280ms ease-in-out;
+  }
+
+  .animate-preview-background .preview-background-toggle::before {
+    transition: transform 280ms cubic-bezier(.2, .8, .2, 1), background-color 280ms ease-in-out;
+  }
 }
 
 /* Reserve the scaled dimensions so centering and scrolling match the drawing. */
@@ -378,6 +479,7 @@ body {
     grid-row: auto;
   }
 
+  .preview-background-toggle,
   .side-button,
   .safe-area-top,
   .safe-area-bottom {
