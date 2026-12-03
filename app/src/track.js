@@ -114,11 +114,12 @@
     }
     content.querySelectorAll('.track-delete').forEach((button) => {
       const checked = selectedDeletes.has(button.dataset.deleteId);
+      button.closest('.track-food').querySelector('.track-edit').disabled = selectingDeletes;
       const name = button.dataset.entryName;
       button.setAttribute('aria-label', selectingDeletes ? `${checked ? 'Deselect' : 'Select'} ${name}` : `Delete ${name}`);
       if (selectingDeletes) button.setAttribute('aria-pressed', String(checked));
       else button.removeAttribute('aria-pressed');
-      button.querySelector('use').setAttribute('href', selectingDeletes ? '#check' : '#delete');
+      button.querySelector('use').setAttribute('href', '#delete');
     });
   }
 

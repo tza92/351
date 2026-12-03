@@ -30,6 +30,50 @@ async def main():
                 }''')
                 buttons = page.locator('.track-content').locator('.track-delete')
                 initial_count = await buttons.count()
+                await expect(page.locator('.track-selection-done use')).to_have_attribute('href', '#check')
+                async def check_quantity_highlights(selected_count):
+                    await expect(page.locator('.track-delete[aria-pressed="true"]')).to_have_count(selected_count)
+                    await expect(page.locator('.track-edit.has-added')).to_have_count(0)
+                    assert await page.locator('.track-delete[aria-pressed="true"]').evaluate_all('''buttons =>
+                        buttons.every(button => getComputedStyle(button, '::before').borderTopColor === 'rgba(0, 0, 0, 0)')
+                    '''), 'Selected buttons must fade directly to red without a light border flash'
+                    assert await buttons.evaluate_all('''buttons => buttons.every(button => {
+                        const quantity = button.closest('.track-food').querySelector('.track-edit');
+                        const a = button.getBoundingClientRect();
+                        const b = quantity.getBoundingClientRect();
+                        const surface = getComputedStyle(button, '::before');
+                        const quantitySurface = getComputedStyle(quantity, '::before');
+                        const sameTransition = (a, b) => ['transitionProperty', 'transitionDuration',
+                            'transitionDelay', 'transitionTimingFunction'].every(property => a[property] === b[property]);
+                        const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 0.2;
+                        if (!surface.transitionDuration.split(',').every(value => parseFloat(value) === duration)) return false;
+                        if (!sameTransition(getComputedStyle(button), getComputedStyle(quantity))
+                            || !sameTransition(surface, quantitySurface)) {
+                            return false;
+                        }
+                        return a.width === b.width && a.height === b.height && a.y === b.y
+                            && ['top', 'right', 'bottom', 'left', 'borderRadius'].every(
+                                property => surface[property] === quantitySurface[property]);
+                    })'''), 'Quantity and trash controls must match in size, alignment, and fade timing'
+                    assert await buttons.locator('use').evaluate_all(
+                        "icons => icons.every(icon => icon.getAttribute('href') === '#delete')"
+                    ), 'Track selection controls must keep the trashcan icon'
+                    assert await page.locator('.track-edit').evaluate_all('''buttons => buttons.every(button => {
+                        const selecting = button.closest('.track-content').classList.contains('is-selecting');
+                        const reference = document.createElement('span');
+                        reference.style.background = 'var(--icon-surface)';
+                        button.append(reference);
+                        const matches = button.disabled === selecting
+                            && (!selecting || [button, ...button.querySelectorAll('*')].every(
+                                element => getComputedStyle(element).cursor === 'default'))
+                            && getComputedStyle(button, '::before').backgroundColor === getComputedStyle(reference).backgroundColor;
+                        reference.remove();
+                        if (selecting) button.click();
+                        return matches;
+                    })'''), 'Quantities must stay neutral and editing must be disabled during multiselect'
+                    await expect(page.locator('#track-edit-dialog')).not_to_be_visible()
+
+                await check_quantity_highlights(0)
                 session = await page.context.new_cdp_session(page)
                 count = page.locator('.track-content').locator('.track-selection-count')
 
@@ -54,6 +98,7 @@ async def main():
                         await page.mouse.move(x, y)
                         await page.mouse.down()
                     await expect(count).to_have_text('1 Selected')
+                    await check_quantity_highlights(1)
                     await expect(page.locator('.bottom-nav')).not_to_be_visible()
                     assert await page.locator('.bottom-nav').evaluate('el => el.inert')
                     assert await page.evaluate('''before => {
@@ -120,7 +165,9 @@ async def main():
                     await page.set_viewport_size({'width': width, 'height': 844})
                 await buttons.nth(1).click()
                 await expect(count).to_have_text('2 Selected')
+                await check_quantity_highlights(2)
                 await page.locator('.track-content').locator('.track-selection-cancel').click()
+                await check_quantity_highlights(0)
                 await expect(page.locator('.track-content').locator('.track-selection-bar')).not_to_be_visible()
                 await expect(page.locator('.track-content').locator('.track-date-picker')).to_be_visible()
                 await expect(page.locator('.track-content').locator('.track-header')).to_be_visible()
@@ -218,6 +265,7 @@ async def main():
                 await hold()
                 await buttons.first.click()
                 await expect(count).to_have_text('0 Selected')
+                await check_quantity_highlights(0)
                 await expect(page.locator('.track-content').locator('.track-selection-done')).to_be_disabled()
                 await page.keyboard.press('Escape')
                 await expect(page.locator('.track-content').locator('.track-selection-bar')).not_to_be_visible()

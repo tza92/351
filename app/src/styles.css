@@ -1886,8 +1886,8 @@ button:disabled {
 .track-nutrient-details > div:not(.track-highlight) { display: flex; flex-direction: column; gap: 4px; }
 .track-nutrient-details > div:not(.track-highlight) > span { color: var(--muted); font-size: 14px; }
 .track-add { display: grid; flex-shrink: 0; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--ink); cursor: pointer; }
-.track-add::before { position: absolute; inset: 4px; border-radius: inherit; background: var(--icon-surface); content: ""; }
-.track-add::after { inset: 4px; }
+.track-add::before { position: absolute; inset: 2px; border-radius: inherit; background: var(--icon-surface); content: ""; }
+.track-add::after { inset: 2px; }
 .track-add .icon { position: relative; width: 24px; height: 24px; }
 .track-report > section:not(.track-macro-card) > h2 { font-size: 24px; line-height: 32px; font-weight: 500; }
 .track-meal-list, .track-snack-list, .track-drink-list { display: grid; gap: 12px; margin-top: 8px; }
@@ -1928,8 +1928,12 @@ button:disabled {
 .track-food strong { display: block; font-size: 16px; line-height: 22px; overflow-wrap: anywhere; }
 .track-food .track-food-serving { display: block; margin-top: 2px; color: var(--muted); font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
 .track-edit { flex-shrink: 0; cursor: pointer; }
-.track-delete { display: grid; flex-shrink: 0; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--icon-surface); cursor: pointer; }
-.track-delete .icon { width: 20px; height: 20px; }
+.track-food .track-edit::before, .track-food .track-edit::after { inset: 6px 1px; }
+.track-edit:disabled, .track-edit:disabled * { cursor: default; }
+.track-delete { display: grid; flex-shrink: 0; place-items: center; width: 46px; height: 56px; border-radius: 50%; cursor: pointer; }
+.track-delete::before { position: absolute; inset: 6px 1px; border: 3px solid transparent; border-radius: inherit; background: var(--icon-surface); content: ""; }
+.track-delete::after { inset: 6px 1px; }
+.track-delete .icon { position: relative; width: 20px; height: 20px; }
 .track-content.is-selecting .track-header > :not(.track-selection, .sr-only) { opacity: 0; visibility: hidden; }
 .track-content.is-selecting .track-header { border-bottom-color: transparent; }
 .track-content.is-selecting .track-date-row { position: static; z-index: auto; }
@@ -1937,14 +1941,13 @@ button:disabled {
 .track-content.is-selecting-date .track-date-row > :not(.track-selection) { opacity: 0; visibility: hidden; }
 .track-content.is-selecting .track-report { isolation: isolate; }
 .track-selection .track-selection-bar { min-height: var(--track-selection-height, 60px); }
-.track-content.is-selecting .track-delete { background: transparent; }
-.track-content.is-selecting .track-delete::before { position: absolute; inset: 4px; border: 3px solid var(--secondary-container); border-radius: 50%; content: ""; }
-.track-content.is-selecting .track-delete::after { inset: 4px; }
-.track-content.is-selecting .track-delete .icon { position: relative; }
+.track-content.is-selecting .track-delete[aria-pressed="false"]::before { border-color: var(--secondary-container); background: transparent; }
 .track-content.is-selecting .track-delete[aria-pressed="false"] .icon { opacity: 0; }
 .track-content.is-selecting .track-delete[aria-pressed="true"] { color: var(--on-primary); }
-.track-content.is-selecting .track-delete[aria-pressed="true"]::before { border-color: var(--primary); background: var(--primary); }
+.track-content.is-selecting .track-delete[aria-pressed="true"]::before { background: var(--primary); }
 @media (prefers-reduced-motion: no-preference) {
+  .track-food .track-edit, .track-food .track-delete { transition: color .2s; }
+  .track-food .track-edit::before, .track-food .track-delete::before { transition: background-color .2s; }
   .track-selection:not([hidden]):not(.is-handing-off):not(.is-closing) .track-selection-bar { animation: track-selection-fade 180ms ease-out; }
   .track-selection .track-selection-bar { transition: min-height 180ms ease-out; }
   .track-date-row > :not(.track-selection),
