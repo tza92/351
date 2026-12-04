@@ -1759,6 +1759,7 @@ button:disabled {
 .bottom-nav .icon {
   fill: currentColor;
   stroke: none;
+  pointer-events: none;
 }
 
 /* Responsive adjustments */
