@@ -138,13 +138,6 @@ button:disabled {
   user-select: none;
 }
 
-/* The simulated touch cursor is only for mouse previews, at any viewport size. */
-@media (hover: hover) and (pointer: fine) {
-  .app, .app * {
-    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Ccircle cx='14' cy='14' r='11' fill='%23808080' fill-opacity='.45' stroke='%23666666' stroke-opacity='.35'/%3E%3C/svg%3E") 14 14, auto;
-  }
-}
-
 .today-header {
   grid-area: 1 / 1;
   position: relative;
@@ -472,6 +465,11 @@ button:disabled {
 .calendar-dropdown:has(.calendar-filter-popover[open])::backdrop,
 .calendar-modal:has(.calendar-filter-popover[open])::backdrop {
   background: transparent;
+}
+
+.calendar-filter-options {
+  display: grid;
+  gap: 4px;
 }
 
 .calendar-filter-option {
@@ -900,12 +898,13 @@ button:disabled {
   width: 24px;
   height: 24px;
   padding: 1px;
-  border: 2px solid var(--panel);
+  border: 2px solid var(--canvas);
   border-radius: 50%;
   background: #89c5a2;
-  fill: var(--panel);
+  fill: none;
   stroke: var(--panel);
-  stroke-width: 44;
+  stroke-width: 3;
+  stroke-linecap: round;
   stroke-linejoin: round;
 }
 
@@ -988,12 +987,9 @@ button:disabled {
 
 /* Meal suggestion and diary actions */
 
-.intake {
-  margin-top: 4px;
-}
-
+.intake,
 .meals {
-  margin-top: 0;
+  margin-top: 8px;
 }
 
 .text-link {
@@ -1133,7 +1129,7 @@ button:disabled {
 
 .suggestion-menu-item::before,
 .suggestion-menu-item::after {
-  inset: 9px;
+  inset: 4px;
 }
 
 .suggestion-menu-item::before {
@@ -1145,8 +1141,8 @@ button:disabled {
 
 .suggestion-menu-item .icon {
   position: relative;
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
 }
 
 .more-button {
@@ -2113,6 +2109,7 @@ button:disabled {
 .track-add::before { position: absolute; inset: 2px; border-radius: inherit; background: var(--icon-surface); content: ""; }
 .track-add::after { inset: 2px; }
 .track-add .icon { position: relative; width: 24px; height: 24px; }
+.track-report > :is(.track-meals, .track-notes) { margin-top: 8px; }
 .track-report > section:not(.track-macro-card) > h2 { font-size: 24px; line-height: 32px; font-weight: 500; }
 .track-meal-list, .track-snack-list, .track-drink-list { display: grid; gap: 12px; margin-top: 8px; }
 .track-meal-list { margin-top: 4px; }
@@ -2226,16 +2223,6 @@ apple-keyboard { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .track-notes-dialog[open], .track-notes-dialog.is-closing { animation: none; }
 }
-.track-edit-dialog { width: min(360px, calc(100% - 32px)); padding: 24px; border: 0; border-radius: 20px; color: var(--ink); background: var(--panel); }
-.track-edit-dialog::backdrop { background: rgb(0 0 0 / .6); }
-.track-edit-close { flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; font-size: 28px; }
-.track-edit-dialog label { display: block; margin: 18px 0 8px; color: var(--muted); }
-.track-edit-dialog input { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: var(--secondary-panel); font: inherit; }
-.track-edit-actions { display: flex; justify-content: space-between; gap: 12px; margin-top: 24px; }
-.track-edit-actions button { min-height: 44px; padding: 10px 14px; border-radius: 24px; }
-.track-edit-actions .track-save { margin-inline-start: auto; }
-.track-remove { color: var(--primary); }
-.track-save { color: var(--on-primary); background: var(--primary); }
 @media (max-width: 350px) {
   .track-report { --track-report-inset: 12px; }
 }
@@ -3426,6 +3413,10 @@ body:has(> #add-tray[open].is-selecting) .bottom-nav {
   stroke-linecap: round;
 }
 
+#suggestion-dialog .nutrition-close {
+  background: var(--icon-surface);
+}
+
 .nutrition-favourite[aria-pressed="true"] {
   color: #f4c542;
 }
@@ -3437,6 +3428,39 @@ body:has(> #add-tray[open].is-selecting) .bottom-nav {
 .nutrition-content {
   padding: 20px;
   user-select: text;
+}
+
+.suggestion-dialog--foods {
+  width: calc(100% - 32px);
+  max-width: 440px;
+  background: color-mix(in srgb, var(--canvas) 72%, var(--panel));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--line) 20%, transparent), 0 16px 40px #0009;
+}
+
+.suggestion-dialog--foods .nutrition-heading {
+  padding-inline-start: 12px;
+  border-bottom-color: color-mix(in srgb, var(--line) 25%, transparent);
+}
+
+.suggestion-dialog--foods .suggestion-dialog-content {
+  padding: 12px;
+}
+
+.suggestion-meal-choice {
+  margin-bottom: 12px;
+}
+
+.suggestion-meal-choice .meal-picker-toggle {
+  min-height: 44px;
+  padding-inline: 14px 12px;
+  border-radius: 12px;
+  background: var(--icon-surface);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.suggestion-foods .menu-food {
+  background: var(--secondary-panel);
 }
 
 .suggestion-dialog-highlight,
@@ -3719,6 +3743,7 @@ body:has(> #add-tray[open].is-selecting) .bottom-nav {
 
 .portion-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 20px;
@@ -3729,6 +3754,15 @@ body:has(> #add-tray[open].is-selecting) .bottom-nav {
   padding: 0 20px;
   border-radius: 22px;
   background: var(--icon-surface);
+}
+
+.portion-actions:has(.portion-remove:not([hidden])) button {
+  padding-inline: 14px;
+}
+
+.portion-actions .portion-remove {
+  margin-inline-end: auto;
+  color: var(--primary);
 }
 
 .portion-actions .portion-save {

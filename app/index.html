@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-touch-cursor>
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,6 +7,7 @@
     <title>Today · Nutrition</title>
     <link rel="stylesheet" href="../normalize.css">
     <link rel="stylesheet" href="src/styles.css">
+    <link rel="stylesheet" href="../phone/touch-cursor.css">
     <script src="src/main.js" defer></script>
     <script src="src/calendar.js" defer></script>
     <script src="src/data/breakfast.js" defer></script>
@@ -733,13 +734,6 @@
       <p class="track-note-status sr-only" role="status"></p>
       <apple-keyboard for="track-note"></apple-keyboard>
     </dialog>
-    <dialog id="track-edit-dialog" class="track-edit-dialog" aria-labelledby="track-edit-title">
-      <form>
-        <div class="section-heading"><h2 id="track-edit-title" tabindex="-1" autofocus>Edit food</h2><button class="track-edit-close" type="button" aria-label="Close edit food">&#215;</button></div>
-        <label for="track-edit-quantity">Servings</label><input id="track-edit-quantity" type="number" min="0.25" max="99" step="0.25" required>
-        <div class="track-edit-actions"><button class="track-remove" type="button">Remove</button><button class="track-save" type="submit">Save changes</button></div>
-      </form>
-    </dialog>
     <dialog id="add-tray" class="add-tray" aria-labelledby="add-tray-title">
       <button class="add-tray-pull-handle" type="button" aria-label="Dismiss add tray"></button>
       <div class="add-tray-heading">
@@ -908,13 +902,23 @@
         </form>
       </header>
       <div class="nutrition-content suggestion-dialog-content">
-        <p class="suggestion-dialog-highlight"></p>
-        <h3>Ingredients</h3>
-        <ul class="suggestion-ingredients" hidden></ul>
-        <p class="suggestion-ingredient-empty">Ingredient information unavailable.</p>
-        <div class="suggestion-method" hidden>
-          <h3>Method</h3>
-          <p></p>
+        <div class="meal-picker suggestion-meal-choice" hidden>
+          <button class="meal-picker-toggle" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="suggestion-meal-menu">
+            <span class="suggestion-meal-label"></span>
+            <svg class="icon title-chevron" aria-hidden="true"><use href="#expand-more"/></svg>
+          </button>
+          <div id="suggestion-meal-menu" class="meal-picker-menu" role="menu" aria-label="Choose meal" hidden></div>
+        </div>
+        <ul class="menu-food-list suggestion-foods" hidden></ul>
+        <div class="suggestion-description">
+          <p class="suggestion-dialog-highlight"></p>
+          <h3>Ingredients</h3>
+          <ul class="suggestion-ingredients" hidden></ul>
+          <p class="suggestion-ingredient-empty">Ingredient information unavailable.</p>
+          <div class="suggestion-method" hidden>
+            <h3>Method</h3>
+            <p></p>
+          </div>
         </div>
       </div>
     </dialog>
@@ -949,6 +953,7 @@
           </button>
         </div>
         <div class="portion-actions">
+          <button class="portion-remove" type="button" hidden>Remove</button>
           <button class="portion-cancel" type="button">Cancel</button>
           <button class="portion-save" type="submit">Save</button>
         </div>

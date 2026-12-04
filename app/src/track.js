@@ -10,11 +10,6 @@
   const notesPreview = document.querySelector('.track-note-preview');
   let notesDate;
   let closingNotes = false;
-  const editDialog = document.querySelector('#track-edit-dialog');
-  const quantity = document.querySelector('#track-edit-quantity');
-  const removeEditButton = editDialog.querySelector('.track-remove');
-  const trackQuantityMax = quantity.max;
-  const trackQuantityStep = quantity.step;
   const storageKey = 'nutrition-track-v1';
   const highlightedVitamins = [
     ['Vitamin D', 'Vitamin D (mcg)', 'mcg'],
@@ -46,6 +41,8 @@
   ];
   const micronutrientDefinitions = [...highlightedVitamins, ...highlightedMinerals];
   const macroTotalKeys = ['Total Carbohydrates (g)', 'Total Fat (g)', 'Protein (g)'];
+  const macroGoals = [['Carbs', 130], ['Fats', 72], ['Protein', 100]];
+  const fibreGoalPerDay = 38;
   const macroDetailKeys = [
     ...macroTotalKeys, 'Saturated Fat + Trans Fat (g)',
     'Sugar (g)', 'Added Sugars (g)', 'Monounsaturated Fat (g)', 'Polyunsaturated Fat (g)', 'Unsaturated Fat (g)',
@@ -117,9 +114,6 @@
   let summaryAnimations = [];
   let summarySlideAnimations = [];
   let summaryIndicatorAnimation;
-  let editing;
-  let onQuantitySave;
-  let editTrigger;
   let pendingLogKind = null;
   const expandedGroups = new Map();
   const selectedDeletes = new Set();
@@ -256,8 +250,10 @@
   deleteDone.addEventListener('click', () => {
     if (!selectingDeletes || !selectedDeletes.size) return;
     reportDates().forEach((date) => {
-      const log = dayLog(date);
-      log.entries = log.entries.filter((entry) => !selectedDeletes.has(deleteId({ ...entry, date })));
+      for (const entry of reportEntries(date)) {
+        const datedEntry = { ...entry, date };
+        if (selectedDeletes.has(deleteId(datedEntry))) setReportQuantity(datedEntry, 0);
+      }
     });
     persistEntries();
     setDeleteSelection(false);
@@ -335,18 +331,43 @@
   }
 
   function reportEntries(date) {
-    return [...dayLog(date).entries, ...(preloadedEntries.get(date) || [])];
+    const log = logs[date];
+    const entries = Array.isArray(log?.entries) ? log.entries : [];
+    const preloaded = (preloadedEntries.get(date) || []).map((entry) => ({
+      ...entry,
+      quantity: log?.preloadedQuantities?.[entry.key] ?? entry.quantity,
+    }));
+    return [...entries, ...preloaded.filter((entry) => entry.quantity > 0)];
+  }
+
+  function setReportQuantity({ date, key, preloaded }, amount) {
+    const log = dayLog(date);
+    if (preloaded) {
+      log.preloadedQuantities ||= {};
+      log.preloadedQuantities[key] = amount;
+    } else if (amount === 0) {
+      log.entries = log.entries.filter((entry) => entry.key !== key);
+    } else {
+      const entry = log.entries.find((item) => item.key === key);
+      if (entry) entry.quantity = amount;
+    }
   }
 
   window.nutritionTrack = {
     getPendingKind: () => pendingLogKind,
     getQuantity: (date, key) => dayLog(date).entries.find((entry) => entry.key === key)?.quantity || 0,
     getEntries: (date) => structuredClone(dayLog(date).entries),
-    hasEntries: (date) => {
-      const entries = logs[date]?.entries;
-      return preloadedEntries.has(date) || (Array.isArray(entries) && entries.some((entry) => entry.quantity > 0));
+    hasEntries: (date) => reportEntries(date).some((entry) => entry.quantity > 0),
+    getIntakeProgress(date) {
+      const entries = reportEntries(date);
+      const totals = macroTotals(entries);
+      const nutrients = macroGoals.map(([label, goal], index) => ({
+        label, goal, key: macroTotalKeys[index], total: totals[index],
+      }));
+      const fibre = entries.reduce((total, entry) => total + (entry.fibre ?? 0) * entry.quantity, 0);
+      nutrients.push({ label: 'Fibre', key: 'Dietary Fiber (g)', goal: fibreGoalPerDay, total: fibre });
+      return { hasEntries: entries.length > 0, nutrients };
     },
-    openQuantityEditor,
   };
 
   function reportDates() {
@@ -622,7 +643,7 @@
           </dl>
         </div>`;
     }
-    const fibreGoal = 38 * days;
+    const fibreGoal = fibreGoalPerDay * days;
     const fibre = amount('Dietary Fiber (g)');
     const fibreProgress = Math.max(0, Math.min(100, fibre.subtotal / fibreGoal * 100));
     return `
@@ -859,17 +880,16 @@
         serving.textContent = entry.quantity === 1 ? entry.serving : `${number(entry.quantity)} servings · ${entry.serving}`;
         text.append(name, serving);
         row.append(text);
-        if (entry.preloaded) {
-          itemsPanel.append(row);
-          return;
-        }
         const button = document.createElement('button');
         button.className = 'food-quantity track-edit';
         button.type = 'button';
-        button.setAttribute('aria-label', `Edit ${entry.name}`);
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.setAttribute('aria-controls', 'portion-dialog');
+        button.setAttribute('aria-label', `Edit ${entry.name} quantity, ${entry.quantity} servings`);
         const amount = document.createElement('span');
         amount.className = 'food-quantity-value';
         amount.textContent = number(entry.quantity);
+        amount.classList.toggle('food-quantity-value--compact', amount.textContent.length > 1);
         button.prepend(amount);
         button.addEventListener('click', () => openQuantityEditor(entry, button));
         const remove = document.createElement('button');
@@ -888,8 +908,7 @@
             return;
           }
           const index = [...itemsPanel.querySelectorAll('.track-delete')].indexOf(remove);
-          const log = dayLog(entry.date);
-          log.entries = log.entries.filter((item) => item.key !== entry.key);
+          setReportQuantity(entry, 0);
           persistEntries();
           render();
           const updated = document.getElementById(panelId);
@@ -963,17 +982,24 @@
     };
   }
 
-  function macroRings(entries) {
+  function macroTotals(entries) {
     const totals = [0, 0, 0];
     for (const entry of entries) {
       entry.macros.forEach((value, index) => { totals[index] += value * entry.quantity; });
     }
-    return [['Carbs', 130], ['Fats', 72], ['Protein', 100]].map(([label, goal], index) => {
+    return totals;
+  }
+
+  function macroRings(entries) {
+    const totals = macroTotals(entries);
+    return macroGoals.map(([label, goal], index) => {
       const total = Number(totals[index].toFixed(1));
       const value = number(total);
       const progress = Math.min(100, total / goal * 100);
       const reachedGoal = total >= goal;
-      const check = reachedGoal ? '<svg class="macro-goal-check" aria-hidden="true"><use href="#check"/></svg>' : '';
+      const check = reachedGoal ? `<svg class="macro-goal-check" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m4.5 11.5 5 5 10-10"/>
+      </svg>` : '';
       return `<div class="macro">
         <div class="macro-ring" style="--progress: ${progress}%" role="img" aria-label="${label}: ${value} of ${goal} grams${reachedGoal ? ', goal reached' : ''}">
           <span>${value}g<small>of ${goal}g</small></span>
@@ -1082,14 +1108,21 @@
   }
   content.querySelectorAll('[data-period]').forEach((button) => button.addEventListener('click', () => selectPeriod(button.dataset.period)));
 
+  function stepReportDate(direction) {
+    const step = direction === 'previous' ? -1 : 1;
+    const date = dateKey(addDays(parseDate(selected), step * (period === 'week' ? 7 : 1)));
+    document.dispatchEvent(new CustomEvent('nutrition:selectdate', { detail: { date } }));
+  }
+  ['previous', 'next'].forEach((direction) => document.querySelector(`.track-${direction}`).addEventListener('click', () => stepReportDate(direction)));
+
   // Keep vertical touch scrolling native; emulate vertical drags only for a mouse.
-  let periodSwipe;
-  let suppressPeriodClick = false;
+  let trackSwipe;
+  let suppressSwipeClick = false;
   content.addEventListener('pointerdown', (event) => {
-    suppressPeriodClick = false;
-    if (!event.isPrimary) { periodSwipe = null; return; }
+    suppressSwipeClick = false;
+    if (!event.isPrimary) { trackSwipe = null; return; }
     if (event.button !== 0 || event.target.closest('input, textarea, select, [contenteditable="true"], .calendar-dropdown')) return;
-    periodSwipe = {
+    trackSwipe = {
       id: event.pointerId, x: event.clientX, y: event.clientY,
       mouse: event.pointerType === 'mouse',
       scrollTop: content.scrollTop, axis: null,
@@ -1097,43 +1130,44 @@
     };
   });
   content.addEventListener('pointermove', (event) => {
-    if (!periodSwipe || event.pointerId !== periodSwipe.id) return;
-    const dx = event.clientX - periodSwipe.x;
-    const dy = event.clientY - periodSwipe.y;
-    if (!periodSwipe.axis) {
+    if (!trackSwipe || event.pointerId !== trackSwipe.id) return;
+    const dx = event.clientX - trackSwipe.x;
+    const dy = event.clientY - trackSwipe.y;
+    if (!trackSwipe.axis) {
       const horizontal = Math.abs(dx);
       const vertical = Math.abs(dy);
-      if (horizontal >= 12 && horizontal > vertical) periodSwipe.axis = 'horizontal';
-      else if (vertical >= 6 && vertical >= horizontal) periodSwipe.axis = 'vertical';
+      if (horizontal >= 12 && horizontal > vertical) trackSwipe.axis = 'horizontal';
+      else if (vertical >= 6 && vertical >= horizontal) trackSwipe.axis = 'vertical';
       else return;
-      if (periodSwipe.axis === 'vertical' && !periodSwipe.mouse) return;
+      if (trackSwipe.axis === 'vertical' && !trackSwipe.mouse) return;
       content.setPointerCapture(event.pointerId);
     }
-    if (periodSwipe.axis === 'vertical' && !periodSwipe.mouse) return;
+    if (trackSwipe.axis === 'vertical' && !trackSwipe.mouse) return;
     if (event.cancelable) event.preventDefault();
-    if (periodSwipe.axis === 'vertical') content.scrollTop = periodSwipe.scrollTop - dy;
+    if (trackSwipe.axis === 'vertical') content.scrollTop = trackSwipe.scrollTop - dy;
   });
-  function finishPeriodSwipe(event) {
-    if (!periodSwipe || event.pointerId !== periodSwipe.id) return;
-    const swipe = periodSwipe;
-    periodSwipe = null;
+  function finishTrackSwipe(event) {
+    if (!trackSwipe || event.pointerId !== trackSwipe.id) return;
+    const swipe = trackSwipe;
+    trackSwipe = null;
     const dx = event.clientX - swipe.x;
     const dy = event.clientY - swipe.y;
-    suppressPeriodClick = Boolean(swipe.axis) || Math.max(Math.abs(dx), Math.abs(dy)) >= 8;
+    suppressSwipeClick = Boolean(swipe.axis) || Math.max(Math.abs(dx), Math.abs(dy)) >= 8;
     if (content.hasPointerCapture(event.pointerId)) content.releasePointerCapture(event.pointerId);
     if (event.type === 'pointerup' && swipe.axis === 'horizontal' && Math.abs(dx) >= 28) {
-      if (swipe.summary) selectSummary(dx < 0 ? 'next' : 'previous');
-      else selectPeriod(dx < 0 ? 'week' : 'day');
+      const direction = dx < 0 ? 'next' : 'previous';
+      if (swipe.summary) selectSummary(direction);
+      else if (!report.hidden) stepReportDate(direction);
     }
   }
-  content.addEventListener('pointerup', finishPeriodSwipe);
-  content.addEventListener('pointercancel', finishPeriodSwipe);
+  content.addEventListener('pointerup', finishTrackSwipe);
+  content.addEventListener('pointercancel', finishTrackSwipe);
   content.addEventListener('lostpointercapture', (event) => {
-    if (event.target === content) periodSwipe = null;
+    if (event.target === content) trackSwipe = null;
   });
   content.addEventListener('click', (event) => {
-    if (!suppressPeriodClick || event.detail === 0) return;
-    suppressPeriodClick = false;
+    if (!suppressSwipeClick || event.detail === 0) return;
+    suppressSwipeClick = false;
     event.preventDefault();
     event.stopImmediatePropagation();
   }, true);
@@ -1175,10 +1209,6 @@
     };
   }
   ['previous', 'next'].forEach((direction) => document.querySelector(`.track-summary-${direction}`).addEventListener('click', () => selectSummary(direction)));
-  ['previous', 'next'].forEach((direction) => document.querySelector(`.track-${direction}`).addEventListener('click', () => {
-    const date = dateKey(addDays(parseDate(selected), (direction === 'previous' ? -1 : 1) * (period === 'week' ? 7 : 1)));
-    document.dispatchEvent(new CustomEvent('nutrition:selectdate', { detail: { date } }));
-  }));
   function toggleSummary() {
     const details = document.querySelector('#track-nutrient-details');
     const pages = document.querySelector('.track-summary-pages');
@@ -1336,41 +1366,25 @@
     persistEntries();
     render();
   });
-  function openQuantityEditor(entry, trigger, onSave) {
-    editing = entry;
-    editTrigger = trigger;
-    onQuantitySave = onSave;
-    removeEditButton.hidden = Boolean(onSave);
-    quantity.max = onSave ? '9007199254740991' : trackQuantityMax;
-    quantity.step = onSave ? 'any' : trackQuantityStep;
-    document.querySelector('#track-edit-title').textContent = entry.name;
-    quantity.value = entry.quantity;
-    editDialog.showModal();
+  function openQuantityEditor(entry, trigger) {
+    function saveQuantity(quantity) {
+      setReportQuantity(entry, quantity);
+      persistEntries();
+      render();
+    }
+    window.openNutritionQuantityEditor({
+      name: entry.name, quantity: entry.quantity, trigger, fixedServing: entry.serving,
+      min: 0.25, max: Math.max(99, entry.quantity), step: 0.25,
+      onSave: saveQuantity,
+      onRemove: () => saveQuantity(0),
+      focusFallback: () => {
+        const row = [...content.querySelectorAll('.track-delete')]
+          .find((button) => button.dataset.deleteId === deleteId(entry))?.closest('.track-food');
+        const target = row?.querySelector('.track-edit') || content.querySelector('.track-add:not([hidden]), .track-empty-card');
+        target?.focus({ preventScroll: true });
+      },
+    });
   }
-
-  document.querySelector('.track-edit-close').addEventListener('click', () => editDialog.close());
-  editDialog.addEventListener('close', () => {
-    onQuantitySave = undefined;
-    if (editTrigger?.isConnected) editTrigger.focus({ preventScroll: true });
-    else content.querySelector('.track-add:not([hidden]), .track-empty-card').focus({ preventScroll: true });
-  });
-  function saveEdit(remove = false) {
-    const log = dayLog(editing.date);
-    const entry = log.entries.find((item) => item.key === editing.key);
-    if (remove) log.entries = log.entries.filter((item) => item.key !== editing.key);
-    else if (entry) entry.quantity = Number(quantity.value);
-    persistEntries();
-    render();
-    editDialog.close();
-  }
-  editDialog.querySelector('form').addEventListener('submit', (event) => {
-    event.preventDefault();
-    if (onQuantitySave) {
-      onQuantitySave(quantity.valueAsNumber);
-      editDialog.close();
-    } else saveEdit();
-  });
-  removeEditButton.addEventListener('click', () => saveEdit(true));
 
   function loadPreloadedEntries() {
     for (const [date, meals] of Object.entries(window.nutritionPreloadedMeals || {})) {

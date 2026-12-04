@@ -633,7 +633,7 @@
     edit.className = 'food-quantity add-tray-quantity';
     edit.type = 'button';
     edit.setAttribute('aria-haspopup', 'dialog');
-    edit.setAttribute('aria-controls', 'track-edit-dialog');
+    edit.setAttribute('aria-controls', 'portion-dialog');
     const amount = document.createElement('span');
     amount.className = 'food-quantity-value';
     function updateQuantity() {
@@ -645,10 +645,14 @@
     edit.append(amount);
     edit.addEventListener('click', () => {
       if (saving || closing || selectingAdded || selectingReview) return;
-      window.nutritionTrack.openQuantityEditor({ name: food.name, quantity }, edit, (value) => {
-        onQuantityChange(value);
-        quantity = value;
-        updateQuantity();
+      window.openNutritionQuantityEditor({
+        name: food.name, quantity, trigger: edit, fixedServing: food.serving,
+        min: 0.25, step: 0.25, allowAnyStep: true,
+        onSave: (value) => {
+          onQuantityChange(value);
+          quantity = value;
+          updateQuantity();
+        },
       });
     });
     row.append(info, edit);
@@ -1206,7 +1210,8 @@
   document.addEventListener('nutrition:mealpicked', (event) => {
     clearReviewAnchor();
     if (!tray.open) quickAdd = true;
-    const selection = { ...event.detail, kind: event.detail.kind || window.nutritionTrack?.getPendingKind?.() || 'meal' };
+    const { trigger: sourceButton, ...picked } = event.detail;
+    const selection = { ...picked, kind: picked.kind || window.nutritionTrack?.getPendingKind?.() || 'meal' };
     reviewContext = { meal: selection.kind === 'drink' ? 'All' : selection.food.meal,
       date: selection.date, ...(['drink', 'snack'].includes(selection.kind) ? { kind: selection.kind } : {}) };
     const existing = draft.find((entry) => entry.key === selection.key && entry.date === selection.date);
@@ -1215,7 +1220,7 @@
     notifyDraft([selection]);
     showReview(false);
     if (!tray.open) {
-      returnFocusTarget = trigger;
+      returnFocusTarget = sourceButton || trigger;
       openTray();
     }
   });

@@ -71,7 +71,7 @@ async def main():
                         if (selecting) button.click();
                         return matches;
                     })'''), 'Quantities must stay neutral and editing must be disabled during multiselect'
-                    await expect(page.locator('#track-edit-dialog')).not_to_be_visible()
+                    await expect(page.locator('#portion-dialog')).not_to_be_visible()
 
                 await check_quantity_highlights(0)
                 session = await page.context.new_cdp_session(page)

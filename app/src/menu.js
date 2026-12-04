@@ -47,7 +47,10 @@
   const unitButtons = [...unitOptions.querySelectorAll('[data-unit]')];
   const quantityInput = document.querySelector('#quantity-input');
   const quantityDecrease = portionDialog.querySelector('.quantity-decrease');
-  let originalServingDraft;
+  const quantityIncrease = portionDialog.querySelector('.quantity-increase');
+  const portionRemove = portionDialog.querySelector('.portion-remove');
+  const { min: quantityMin, max: quantityMax, step: quantityStep } = quantityInput;
+  let quantityEdit;
   const mealToggle = document.querySelector('.meal-picker-toggle');
   const mealMenu = document.querySelector('#meal-picker-menu');
   const mealOptions = [...mealMenu.querySelectorAll('[data-meal]')];
@@ -277,10 +280,8 @@
   const sectionTitle = document.querySelector('#menu-section-title');
   const dateFormat = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   let station = 'all';
-  let editingFood = null;
   let noticeTimeout;
   let noticeClearTimeout;
-  let lastEditButton;
   let currentPage;
   function syncFramePage() {
     const tabSelecting = (currentPage === 'menu' && menuContent.classList.contains('is-selecting'))
@@ -408,6 +409,7 @@
     button.addEventListener('click', () => { location.hash = button.dataset.page; });
   });
   document.querySelector('.intake .text-link').addEventListener('click', () => { location.hash = 'menu'; });
+  document.querySelector('.meals .text-link').addEventListener('click', () => { location.hash = 'track'; });
   const pageFromHash = () => ['menu', 'track', 'social'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
   window.addEventListener('hashchange', () => showPage(pageFromHash(), true));
 
@@ -639,13 +641,49 @@
   const suggestionTemplate = document.querySelector('#intake-menu-item');
   const suggestionDialog = document.querySelector('#suggestion-dialog');
   const suggestionDialogTitle = suggestionDialog.querySelector('h2');
+  const suggestionMealChoice = suggestionDialog.querySelector('.suggestion-meal-choice');
+  const suggestionMealToggle = suggestionMealChoice.querySelector('.meal-picker-toggle');
+  const suggestionMealLabel = suggestionMealToggle.querySelector('.suggestion-meal-label');
+  const suggestionMealMenu = suggestionMealChoice.querySelector('.meal-picker-menu');
+  const suggestionFoodList = suggestionDialog.querySelector('.suggestion-foods');
+  const suggestionFoodRows = new Map();
   const suggestionIngredients = suggestionDialog.querySelector('.suggestion-ingredients');
   const suggestionMethod = suggestionDialog.querySelector('.suggestion-method');
-  const intakeSuggestions = [
-    { name: 'Coconut Curry with Rice', summary: 'High in Carbs and Fibre' },
-    { name: 'Smoky BBQ Chicken Burrito', summary: 'High in Protein and Carbs' },
-    { name: 'Creamy Cajun Chicken Pasta', summary: 'High in Protein and Carbs' },
+  const intakeCombos = [
+    ['Coconut Curry with Rice', 'Spring Vegetable Coconut Green Curry', 'Jasmine Rice'],
+    ['Lemon Chicken with Rosemary Potatoes', 'Lemon and Oregano Roast Chicken', 'Rosemary Roasted Potatoes'],
+    ['Roast Chicken with Green Beans', ['Lemon and Oregano Roast Chicken', 'Roasted Chicken Breast'], 'Green Beans'],
+    ['Lemon Chicken with Garden Salad', 'Lemon Chicken', 'Chopped Romaine', 'Sliced Fresh Cucumbers', 'Sliced Tomato', 'Balsamic Salad Dressing'],
+    ['Lemon-Caper Salmon with Greens', 'Roasted Wild Pacific Salmon with Lemon Caper Sauce', ['Green Beans', 'Sesame Bok Choy']],
+    ['Four-Bean Chili with Rosemary Potatoes', 'Two Alarm Four Bean Chili', 'Rosemary Roasted Potatoes'],
+    ['Eggs with Breakfast Potatoes', 'Fresh Cooked Eggs', ['Shredded Hash Brown Potatoes', 'Hash Brown Patties', 'Country Style Breakfast Potatoes', 'Potato Puffs']],
+    ['Eggs with Spinach and Cheddar', ['Scrambled Eggs', 'Fresh Cooked Eggs'], 'Baby Spinach', 'Shredded Cheddar Cheese'],
+    ['Scrambled Eggs with Mozzarella', 'Scrambled Eggs', 'Shredded Mozzarella Cheese'],
+    ['Breakfast Ham and Eggs', 'Breakfast Ham', 'Fresh Cooked Eggs'],
+    ['Ham and Eggs with Melon', 'Breakfast Ham', 'Fresh Cooked Eggs', 'Cubed Honeydew'],
+    ['Fruit Snack with Banana and Melon', 'Banana', 'Cubed Honeydew'],
+    ['Banana Oatmeal with Sunflower Seeds', 'Oatmeal', 'Banana', 'Unsalted Sunflower Seeds'],
+    ['Yogurt with Banana and Granola', ['Vanilla Yogurt', 'Strawberry Yogurt'], 'Banana', 'Plain Granola'],
+    ['Grilled Cheese with Tomato Soup', 'Bacon and Tomato Grilled Cheese', 'Cream of Tomato Soup'],
+    ['Spaghetti with Marinara and Garlic Bread', 'Spaghetti', 'Marinara Sauce', 'Garlic Bread'],
+    ['Egg Salad Sandwich with Soup', 'Egg Salad Sandwich', ['Cream of Tomato Soup', 'Chicken Noodle Soup', 'Minestrone Soup', 'Pasta Bean Soup']],
+    ['Chicken Tenders with Roasted Potatoes', 'Chicken Tender Strips', ['Homemade Potato Wedges', 'Spiced Potato Wedges', 'Roasted Peruvian Potatoes']],
+    ['Chipotle Chicken Salad', 'Marinated Chipotle Chicken Breast', 'Chopped Romaine', 'Pico de Gallo', 'Guacamole', 'Shredded Cheddar Cheese'],
+    ['Turkey and Cheddar Lettuce Wrap', 'Sliced Deli Turkey', 'Mild Cheddar Cheese Slices', 'Leaf Lettuce', 'Sliced Tomato', 'Mustard'],
+    ['Roast Beef and Cheddar Lettuce Wrap', 'Deli Roast Beef', 'Mild Cheddar Cheese Slices', 'Leaf Lettuce', 'Sliced Tomato'],
+    ['Turkey and Mustard Wrap', 'Sliced Deli Turkey', 'Flour Tortilla Wrap (10-inch)', 'Leaf Lettuce', 'Sliced Tomato', 'Mustard'],
+    ['Turkey and Cheddar Wrap', 'Sliced Deli Turkey', 'Mild Cheddar Cheese Slices', 'Flour Tortilla Wrap (10-inch)', 'Leaf Lettuce', 'Sliced Tomato'],
+    ['Hummus and Cucumber Wrap', 'Hummus', 'Sliced Fresh Cucumbers', 'Leaf Lettuce', 'Flour Tortilla Wrap (10-inch)'],
+    ['Whole Wheat Pita with Hummus', 'Whole Wheat Pita Bread', 'Hummus'],
+    ['Jasmine Rice with Roasted Corn Salsa', 'Jasmine Rice', 'Roasted Corn Salsa'],
+    ['Sourdough with Hummus and Cucumber', 'Sliced Sourdough Bread', 'Hummus', 'Sliced Fresh Cucumbers'],
+    ['Crunchy Romaine with Caesar Dressing', 'Chopped Romaine', 'Sliced Fresh Cucumbers', 'Salted Sunflower Seeds', 'Caesar Salad Dressing'],
+    ['Balsamic Salad with Olives', 'Chopped Romaine', 'Sliced Tomato', 'Sliced Black Olives', 'Balsamic Salad Dressing'],
+    ['Chicken Burrito Bowl', 'Marinated Chipotle Chicken Breast', 'Cilantro Lime Brown Rice', 'Black Beans', 'Pico de Gallo', 'Shredded Lettuce'],
+    ['Black Bean Burrito Bowl', ['Black Beans', 'Spicy Black Beans'], 'Cilantro Lime Brown Rice', 'Roasted Corn Salsa', 'Pico de Gallo', 'Guacamole'],
+    ['Chicken Stir-Fry with Rice', ['Teriyaki Chicken Stir-Fry', 'Szechuan Chicken Stir-Fry'], 'Jasmine Rice'],
   ];
+  const intakeDishNames = new Set(intakeCombos.flatMap(([, ...parts]) => parts.flat()));
   const studentRecipes = [
     {
       name: 'Coconut Chickpea Curry',
@@ -674,8 +712,76 @@
       || event.clientY < bounds.top || event.clientY > bounds.bottom) suggestionDialog.close();
   });
 
-  function openSuggestionDetails({ name, summary, ingredients = [], method = '' }) {
+  function renderSuggestionDishes(dishes) {
+    suggestionFoodRows.clear();
+    suggestionFoodList.replaceChildren();
+    for (const dish of dishes) {
+      const food = { ...dish };
+      const key = foodLogKey(food);
+      food.added = (window.nutritionTrack?.getQuantity(selectedDate, key) || 0)
+        + (window.nutritionDraft?.getQuantity(selectedDate, key) || 0);
+      const row = createFoodRow(food);
+      row.removeAttribute('data-food-id');
+      suggestionFoodRows.set(row, food);
+      suggestionFoodList.append(row);
+    }
+  }
+
+  function setSuggestionMealMenu(open, restoreFocus = false) {
+    suggestionMealMenu.hidden = !open;
+    suggestionMealToggle.setAttribute('aria-expanded', String(open));
+    if (open) suggestionMealMenu.querySelector('[aria-checked="true"]').focus({ preventScroll: true });
+    else if (restoreFocus) suggestionMealToggle.focus({ preventScroll: true });
+  }
+
+  suggestionMealToggle.addEventListener('click', () => setSuggestionMealMenu(suggestionMealMenu.hidden));
+  suggestionMealChoice.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !suggestionMealMenu.hidden) {
+      event.preventDefault();
+      event.stopPropagation();
+      setSuggestionMealMenu(false, true);
+      return;
+    }
+    const options = [...suggestionMealMenu.querySelectorAll('button')];
+    const index = options.indexOf(document.activeElement);
+    const next = {
+      ArrowDown: (index + 1) % options.length,
+      ArrowUp: (index - 1 + options.length) % options.length,
+      Home: 0,
+      End: options.length - 1,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    if (suggestionMealMenu.hidden) setSuggestionMealMenu(true);
+    else options[next].focus();
+  });
+  ['click', 'focusin'].forEach((type) => suggestionDialog.addEventListener(type, (event) => {
+    if (!suggestionMealChoice.contains(event.target)) setSuggestionMealMenu(false);
+  }));
+  suggestionDialog.addEventListener('close', () => setSuggestionMealMenu(false));
+
+  function openSuggestionDetails({ name, summary, meal, dishes, services = [], ingredients = [], method = '' }) {
     suggestionDialogTitle.textContent = name;
+    renderSuggestionDishes(dishes || []);
+    suggestionMealChoice.hidden = services.length < 2;
+    suggestionMealLabel.textContent = meal || '';
+    const options = mealOptions.flatMap((template) => {
+      const service = services.find(({ meal }) => meal === template.dataset.meal);
+      if (!service) return [];
+      const option = template.cloneNode(true);
+      option.setAttribute('aria-checked', String(service.meal === meal));
+      option.addEventListener('click', () => {
+        suggestionMealLabel.textContent = service.meal;
+        options.forEach((item) => item.setAttribute('aria-checked', String(item === option)));
+        renderSuggestionDishes(service.dishes);
+        setSuggestionMealMenu(false, true);
+      });
+      return [option];
+    });
+    suggestionMealMenu.replaceChildren(...options);
+    suggestionFoodList.hidden = !dishes;
+    suggestionDialog.querySelector('.suggestion-description').hidden = Boolean(dishes);
+    suggestionDialog.classList.toggle('suggestion-dialog--foods', Boolean(dishes));
     suggestionDialog.querySelector('.suggestion-dialog-highlight').textContent = summary;
     suggestionIngredients.replaceChildren(...ingredients.map((ingredient) => {
       const item = document.createElement('li');
@@ -691,22 +797,148 @@
     suggestionDialogTitle.focus({ preventScroll: true });
   }
 
+  suggestionFoodList.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    const row = button.closest('.menu-food');
+    handleFoodAction(event, button, row, suggestionFoodRows.get(row));
+  });
+
   function createIntakeRow(item) {
     const row = suggestionTemplate.content.firstElementChild.cloneNode(true);
     row.querySelector('h3').textContent = item.name;
     row.querySelector('p').textContent = item.summary;
     const toggle = row.querySelector('.suggestion-menu-item');
+    toggle.dataset.suggestionName = item.name;
     toggle.setAttribute('aria-label', `View details for ${item.name}`);
     toggle.addEventListener('click', () => openSuggestionDetails(item));
     return row;
   }
 
+  function availableIntakeCombos(date) {
+    return ['Breakfast', 'Lunch', 'Dinner'].flatMap((meal) => {
+      const { menu } = window.resolveNutritionMenu(meal, date);
+      if (!menu) return [];
+      const byName = new Map();
+      const catalog = window.nutritionMenus[meal].catalog;
+      for (const [station, entries] of Object.entries(menu.stations)) {
+        for (const entry of entries) {
+          const name = catalog[entry.food]?.name;
+          if (!intakeDishNames.has(name)) continue;
+          // Some salad bar and breakfast ingredients are published as bulk amounts.
+          const serving = entry.serving.match(/^(\d+(?:\.\d+)?)\s*(g|kg|mL|L)$/);
+          if (serving && Number(serving[1]) * (['kg', 'L'].includes(serving[2]) ? 1000 : 1) >= 450) continue;
+          const current = byName.get(name);
+          if (!current || (!current.nutrition && window.resolveDiningNutrition(menu, meal, station, entry))) {
+            byName.set(name, createDiningFood(menu, meal, station, entry));
+          }
+        }
+      }
+      return intakeCombos.flatMap(([name, ...parts], priority) => {
+        const dishes = parts.map((part) => [part].flat().map((choice) => byName.get(choice)).find(Boolean));
+        return dishes.every(Boolean) ? [{ name, meal, dishes, priority }] : [];
+      });
+    });
+  }
+
+  const intakeLabels = { Carbs: 'Carb-rich', Fats: 'Fat-rich', Protein: 'Protein-rich', Fibre: 'Fibre-rich' };
+
+  function scoreIntakeCombo({ dishes }, nutrients, hasEntries) {
+    let score = 0;
+    let bestContribution = 0;
+    let reason = '';
+    for (const { key, label, goal, total } of nutrients) {
+      const isFibre = label === 'Fibre';
+      const portions = dishes.map((dish) => {
+        const raw = dish.nutrition?.nutrients?.find(([name]) => name === key)?.[1];
+        return raw == null || String(raw).trim() === '' ? NaN : Number(String(raw).replace(/\+$/, ''));
+      });
+      if (!portions.every(Number.isFinite)) {
+        if (hasEntries && !isFibre) return null;
+        continue;
+      }
+      const grams = portions.reduce((sum, value) => sum + value, 0);
+      const remaining = Math.max(0, goal - total);
+      if (!isFibre && remaining === 0 && grams >= goal * 0.15) return null;
+      const contribution = Math.min(remaining, grams) / goal * (0.5 + 0.5 * remaining / goal);
+      const excess = isFibre ? 0 : Math.max(0, grams - remaining) / goal;
+      score += contribution - 0.7 * excess;
+      if (grams >= goal * 0.12 && contribution > bestContribution) {
+        bestContribution = contribution;
+        reason = intakeLabels[label];
+      }
+    }
+    if (!hasEntries) return { score: 0, reason };
+    return score >= 0.03 ? { score, reason } : null;
+  }
+
+  let renderedIntakeKey;
   function renderIntakeMeals() {
-    const rows = intakeSuggestions.map(createIntakeRow);
+    if (suggestionDialog.open) return;
+    const progress = window.nutritionTrack?.getIntakeProgress(selectedDate);
+    const goalsMet = progress?.nutrients.every(({ goal, total }) => total >= goal);
+    const resultLimit = goalsMet ? 1 : 3;
+    const candidates = availableIntakeCombos(selectedDate).flatMap((combo) => {
+      const fit = goalsMet ? { score: 0, reason: '' }
+        : scoreIntakeCombo(combo, progress?.nutrients || [], progress?.hasEntries);
+      return fit ? [{ ...combo, ...fit }] : [];
+    });
+    candidates.sort((a, b) => b.score - a.score || a.priority - b.priority);
+    let ranked = candidates;
+    const results = [];
+    const usedDishes = new Set();
+    const coveredMeals = new Set();
+    while (results.length < resultLimit && ranked.length) {
+      const uncovered = ranked.filter(({ meal }) => !coveredMeals.has(meal));
+      const eligible = uncovered.length ? uncovered : ranked;
+      const bestScore = eligible[0].score;
+      const distinct = eligible.find(({ score, dishes }) => bestScore - score <= 0.025
+        && dishes.every(({ name }) => !usedDishes.has(name)));
+      const combo = distinct || eligible[0];
+      ranked = ranked.filter(({ name }) => name !== combo.name);
+      const services = candidates.filter((candidate) => candidate.name === combo.name && candidate.reason === combo.reason
+        && candidate.dishes.every((dish, index) => dish.name === combo.dishes[index].name
+          && dish.serving === combo.dishes[index].serving));
+      const meals = ['Breakfast', 'Lunch', 'Dinner'].filter((meal) => services.some((service) => service.meal === meal));
+      const availability = meals.map((meal) => meal.toLowerCase()).join(' & ');
+      const mealLabel = availability.charAt(0).toUpperCase() + availability.slice(1);
+      const summary = combo.reason ? `${combo.reason} - ${mealLabel}` : `Available at ${availability}`;
+      results.push({ ...combo, services, summary });
+      meals.forEach((meal) => coveredMeals.add(meal));
+      combo.dishes.forEach(({ name }) => usedDishes.add(name));
+    }
+    const emptyMessage = goalsMet
+      ? 'You’ve reached your intake goals for this day. Explore the menu for more options.'
+      : 'No suggested combos for this day. Explore the menu for more options.';
+    const key = JSON.stringify([selectedDate, results.length
+      ? results.map(({ name, meal, summary }) => [name, meal, summary])
+      : emptyMessage]);
+    if (key === renderedIntakeKey) return;
+    renderedIntakeKey = key;
+    const active = document.activeElement;
+    const focusedName = active?.dataset.suggestionName;
+    const restoreFocus = primarySuggestion.contains(active) || extraSuggestions.contains(active);
+    const rows = results.map(createIntakeRow);
+    if (!rows.length) {
+      const empty = document.createElement('li');
+      empty.className = 'suggestion-meal';
+      const message = document.createElement('p');
+      message.textContent = emptyMessage;
+      empty.append(message);
+      rows.push(empty);
+    }
     primarySuggestion.replaceChildren(...rows.slice(0, 1));
     extraSuggestions.replaceChildren(...rows.slice(1));
-    studentRecipeList.replaceChildren(...studentRecipes.map(createIntakeRow));
+    if (restoreFocus) {
+      const replacement = rows.map((row) => row.querySelector('.suggestion-menu-item'))
+        .find((button) => button?.dataset.suggestionName === focusedName && !button.closest('[inert]'));
+      (replacement || primarySuggestion.querySelector('button') || document.querySelector('.more-button'))
+        .focus({ preventScroll: true });
+    }
   }
+
+  suggestionDialog.addEventListener('close', renderIntakeMeals);
+  document.addEventListener('nutrition:trackentrieschange', renderIntakeMeals);
 
   locationOptions.forEach((option) => {
     option.addEventListener('click', () => {
@@ -975,6 +1207,18 @@
     return `<svg class="icon" aria-hidden="true"><use href="#${name}"/></svg>`;
   }
 
+  function createDiningFood(menu, meal, station, entry, logMeal = meal) {
+    const details = window.nutritionMenus[meal].catalog[entry.food];
+    const photo = window.nutritionFoodPhotos?.[details.sourceName] || {};
+    return {
+      ...details, ...photo, meal, logMeal, diningCommonsMeal: meal, station,
+      category: entry.category || details.category, diets: entry.diets || [], meats: entry.meats || [],
+      serving: entry.serving, nutrition: menu ? window.resolveDiningNutrition(menu, meal, station, entry) : undefined,
+      source: station === 'drink-station' ? window.nutritionDrinkStation.source : menu.stationSources?.[station] || menu.source,
+      quantity: 1, added: 0,
+    };
+  }
+
   function updateFoods() {
     const [year, month, day] = selectedDate.split('-').map(Number);
     const dateLabel = dateFormat.format(new Date(year, month - 1, day, 12));
@@ -1015,9 +1259,7 @@
           if (!matchesMenuKind({ station: stationId, category: entry.category || data.catalog[entry.food]?.category })) return;
           const key = `${selectedDate}:${meal}:${stationId}:${entry.food}:${entry.serving}${snackMenu ? ':Snack' : ''}`;
           if (!foodState.has(key)) {
-            const details = data.catalog[entry.food];
-            const photo = window.nutritionFoodPhotos?.[details.sourceName] || {};
-            foodState.set(key, { ...details, ...photo, meal, logMeal: snackMenu ? 'Snack' : meal, diningCommonsMeal: meal, category: entry.category || details.category, diets: entry.diets || [], meats: entry.meats || [], station: stationId, serving: entry.serving, nutrition: menu ? window.resolveDiningNutrition(menu, meal, stationId, entry) : undefined, source: stationId === 'drink-station' ? window.nutritionDrinkStation.source : menu.stationSources?.[stationId] || menu.source, quantity: 1, added: 0 });
+            foodState.set(key, createDiningFood(menu, meal, stationId, entry, snackMenu ? 'Snack' : meal));
           }
           const food = foodState.get(key);
           food.added = (window.nutritionTrack?.getQuantity(selectedDate, foodLogKey(food)) || 0)
@@ -1756,25 +1998,18 @@
     const row = button.closest('.menu-food');
     const food = foods[Number(row.dataset.foodId)];
     if (!isFocusedIngredient(food)) return;
+    handleFoodAction(event, button, row, food);
+  });
+
+  function handleFoodAction(event, button, row, food) {
+    const { action } = button.dataset;
     if (action === 'nutrition') {
       // Preserve the full-card highlight while ignoring pointer clicks near the controls.
       const controls = row.querySelector('.food-controls').getBoundingClientRect();
       if (event.detail > 0 && event.clientX >= controls.left - 4) return;
       openNutrition(food, button);
     } else if (action === 'edit') {
-      editingFood = food;
-      unitButtons.forEach((unit) => { unit.disabled = Boolean((food.nutrition?.referenceOnly || hasVenueNutrition(food)) && unit.dataset.unit !== 'each'); });
-      lastEditButton = button;
-      portionDialog.querySelector('.portion-food-name').textContent = food.name;
-      setServingUnit(food.measureUnit || 'each');
-      unitToggle.disabled = Boolean(food.nutrition?.referenceOnly || hasVenueNutrition(food));
-      if (hasVenueNutrition(food)) document.querySelector('#portion-unit-value').textContent = food.serving;
-      if (food.nutrition?.referenceOnly) document.querySelector('#portion-unit-value').textContent = food.nutrition.prototypePackage ? 'package' : 'reference serving';
-      closeUnitPicker();
-      originalServingDraft = { serving: food.serving, unit: portionUnit.value };
-      quantityInput.value = food.quantity.toFixed(1);
-      syncQuantityControls();
-      portionDialog.showModal();
+      openMenuQuantityEditor(food, button);
     } else if (action === 'add') {
       if (closingMealSheet) return;
       if (selectingFoods) {
@@ -1798,23 +2033,60 @@
         if (!button.isConnected) (list.querySelector('.food-add') || search).focus({ preventScroll: true });
         return;
       }
-      addFoodToTray(food);
+      addFoodToTray(food, suggestionFoodRows.has(row) ? button : undefined);
     }
-  });
+  }
 
-  function addFoodToTray(food) {
+  function addFoodToTray(food, trigger) {
     const { meal, kind } = foodDestination(food);
     if (mealSheet.open) pickedMeals.add(meal);
     document.dispatchEvent(new CustomEvent('nutrition:mealpicked', { detail: {
       date: selectedDate, key: foodLogKey(food), quantity: food.quantity,
-      ...(kind ? { kind } : {}),
+      ...(trigger ? { trigger, kind: 'meal' } : kind ? { kind } : {}),
       food: { name: food.name, image: food.image, meal, category: food.category, serving: food.serving, nutrition: food.nutrition, ingredientGroup: foodIngredientGroup(food), diningCommonsMeal: food.diningCommonsMeal, diets: food.diets },
     } }));
     if (mealSheet.open) closeMealSheet();
   }
 
+  function openMenuQuantityEditor(food, trigger) {
+    const unit = food.measureUnit || 'each';
+    let fixedServing;
+    if (food.nutrition?.referenceOnly) fixedServing = food.nutrition.prototypePackage ? 'package' : 'reference serving';
+    else if (hasVenueNutrition(food)) fixedServing = food.serving;
+    openQuantityEditor({
+      name: food.name, quantity: food.quantity, trigger, unit, fixedServing,
+      onSave: (quantity, selectedUnit) => saveMenuQuantity(food, trigger, quantity, selectedUnit),
+      focusFallback: () => search.focus({ preventScroll: true }),
+    });
+  }
+
+  function openQuantityEditor({ name, quantity, trigger, unit = 'each', fixedServing, min = quantityMin,
+    max = quantityMax, step = quantityStep, allowAnyStep = false, onSave, onRemove, focusFallback }) {
+    if (portionDialog.open) return;
+    quantityEdit = { trigger, step, onSave, onRemove, focusFallback };
+    portionDialog.querySelector('.portion-food-name').textContent = name;
+    setServingUnit(unit);
+    unitToggle.disabled = fixedServing != null;
+    if (unitToggle.disabled) document.querySelector('#portion-unit-value').textContent = fixedServing;
+    portionRemove.hidden = !onRemove;
+    quantityInput.min = min;
+    quantityInput.max = max;
+    quantityInput.step = step;
+    quantityInput.value = formatQuantity(quantity);
+    if (allowAnyStep || quantityInput.validity.stepMismatch) quantityInput.step = 'any';
+    syncQuantityControls();
+    portionDialog.showModal();
+  }
+
+  window.openNutritionQuantityEditor = openQuantityEditor;
+
+  function formatQuantity(quantity) {
+    return Number.isInteger(quantity) ? quantity.toFixed(1) : String(quantity);
+  }
+
   function syncQuantityControls() {
     quantityDecrease.disabled = !quantityInput.value || quantityInput.valueAsNumber <= Number(quantityInput.min);
+    quantityIncrease.disabled = quantityInput.valueAsNumber >= Number(quantityInput.max);
   }
 
   function setServingUnit(unit) {
@@ -1897,11 +2169,14 @@
     return `${amount} ${plural}`;
   }
 
-  for (const [selector, step] of [['.quantity-decrease', 'stepDown'], ['.quantity-increase', 'stepUp']]) {
-    portionDialog.querySelector(selector).addEventListener('click', () => {
+  for (const [button, step] of [[quantityDecrease, 'stepDown'], [quantityIncrease, 'stepUp']]) {
+    button.addEventListener('click', () => {
       if (quantityInput.value) {
+        const inputStep = quantityInput.step;
+        quantityInput.step = quantityEdit.step;
         quantityInput[step]();
-        if (quantityInput.validity.valid) quantityInput.value = quantityInput.valueAsNumber.toFixed(1);
+        quantityInput.step = inputStep;
+        if (quantityInput.validity.valid) quantityInput.value = formatQuantity(quantityInput.valueAsNumber);
       } else quantityInput.value = '1.0';
       syncQuantityControls();
     });
@@ -1909,45 +2184,60 @@
   quantityInput.addEventListener('input', syncQuantityControls);
   quantityInput.addEventListener('change', () => {
     if (quantityInput.validity.rangeUnderflow) quantityInput.value = quantityInput.min;
-    if (quantityInput.validity.valid) quantityInput.value = quantityInput.valueAsNumber.toFixed(1);
+    if (quantityInput.validity.valid) quantityInput.value = formatQuantity(quantityInput.valueAsNumber);
     syncQuantityControls();
   });
 
   portionDialog.querySelector('form').addEventListener('submit', (event) => {
     event.preventDefault();
-    const quantity = quantityInput.valueAsNumber;
-    const unit = portionUnit.value;
-    const serving = unit === originalServingDraft.unit ? originalServingDraft.serving
-      : unit === 'each' ? editingFood.nutrition?.portion || 'each' : unit;
-    if (unit !== (editingFood.measureUnit || 'each')) {
-      editingFood.addedByUnit ||= {};
-      editingFood.addedByUnit[editingFood.measureUnit || 'each'] = editingFood.added;
-      editingFood.added = editingFood.addedByUnit[unit] || 0;
-    }
-    editingFood.serving = serving;
-    editingFood.quantity = quantity;
-    editingFood.measureUnit = unit;
-    const row = list.querySelector(`[data-food-id="${editingFood.id}"]`);
-    row.querySelector('.food-serving').textContent = row.classList.contains('menu-food--size')
-      ? sizeServingLabel(editingFood) : foodServingLabel(editingFood);
-    row.querySelector('.food-quantity').setAttribute('aria-label', `Edit ${editingFood.name} quantity, ${foodAmountLabel(editingFood, quantity)}`);
-    const addButton = row.querySelector('.food-add');
-    syncFoodAddButton(addButton, editingFood);
-    if (menuFilters.items.includes('added') && editingFood.added === 0) filterFoods();
+    const { onSave } = quantityEdit;
     portionDialog.close();
-    if (!selectingFoods && !closingMealSheet && editingFood.added === 0) addFoodToTray(editingFood);
+    onSave(quantityInput.valueAsNumber, portionUnit.value);
   });
+  portionRemove.addEventListener('click', () => {
+    const { onRemove } = quantityEdit;
+    portionDialog.close();
+    onRemove();
+  });
+
+  function saveMenuQuantity(food, trigger, quantity, unit) {
+    const previousUnit = food.measureUnit || 'each';
+    if (unit !== previousUnit) {
+      food.addedByUnit ||= {};
+      food.addedByUnit[previousUnit] = food.added;
+      food.added = food.addedByUnit[unit] || 0;
+      food.serving = unit === 'each' ? food.nutrition?.portion || 'each' : unit;
+    }
+    food.quantity = quantity;
+    food.measureUnit = unit;
+    const suggestionRow = trigger.closest('.menu-food');
+    const fromSuggestion = suggestionFoodRows.has(suggestionRow);
+    const row = fromSuggestion ? suggestionRow : list.querySelector(`[data-food-id="${food.id}"]`);
+    row.querySelector('.food-serving').textContent = row.classList.contains('menu-food--size')
+      ? sizeServingLabel(food) : foodServingLabel(food);
+    row.querySelector('.food-quantity').setAttribute('aria-label', `Edit ${food.name} quantity, ${foodAmountLabel(food, quantity)}`);
+    const addButton = row.querySelector('.food-add');
+    syncFoodAddButton(addButton, food);
+    if (menuFilters.items.includes('added') && food.added === 0) filterFoods();
+    if (!selectingFoods && !closingMealSheet && food.added === 0) {
+      addFoodToTray(food, fromSuggestion ? trigger : undefined);
+    }
+  }
   portionDialog.querySelector('.portion-cancel').addEventListener('click', () => portionDialog.close());
   portionDialog.querySelector('.portion-close').addEventListener('click', () => portionDialog.close());
   portionDialog.addEventListener('close', () => {
+    if (portionDialog.open) return;
     closeUnitPicker();
-    if (lastEditButton?.isConnected) lastEditButton.focus({ preventScroll: true });
-    else search.focus({ preventScroll: true });
+    const { trigger, focusFallback } = quantityEdit;
+    quantityEdit = undefined;
+    if (trigger.isConnected) trigger.focus({ preventScroll: true });
+    else focusFallback?.();
   });
 
   document.addEventListener('nutrition:logchange', (event) => {
     const { date, key, quantity } = event.detail;
     if (date !== selectedDate) return;
+    syncSuggestionFoodQuantity(key, quantity, window.nutritionDraft?.getQuantity(date, key) || 0);
     foods.forEach((food) => {
       if (foodLogKey(food) !== key) return;
       food.added = quantity + (window.nutritionDraft?.getQuantity(date, key) || 0);
@@ -1962,6 +2252,7 @@
     // Opening the picker refreshes pending selections. Keep the outgoing row
     // unchanged while a new selection transitions into the review tray.
     if (date !== selectedDate || (mealSheet.open && quantity > 0)) return;
+    syncSuggestionFoodQuantity(key, window.nutritionTrack?.getQuantity(date, key) || 0, quantity);
     foods.forEach((food) => {
       if (foodLogKey(food) !== key) return;
       food.added = (window.nutritionTrack?.getQuantity(date, key) || 0) + quantity;
@@ -1971,8 +2262,18 @@
     if (menuFilters.items.includes('added')) filterFoods();
   });
 
+  function syncSuggestionFoodQuantity(key, logged, pending) {
+    for (const [row, food] of suggestionFoodRows) {
+      if (foodLogKey(food) !== key) continue;
+      food.added = logged + pending;
+      syncFoodAddButton(row.querySelector('.food-add'), food);
+    }
+  }
+
   document.addEventListener('nutrition:datechange', (event) => {
+    if (selectedDate !== event.detail.date && suggestionDialog.open) suggestionDialog.close();
     selectedDate = event.detail.date;
+    renderIntakeMeals();
     updateFoods();
     if (drinkMenu) renderStations();
     filterFoods();
@@ -1984,6 +2285,7 @@
   });
 
   showPage(pageFromHash());
+  studentRecipeList.replaceChildren(...studentRecipes.map(createIntakeRow));
   renderIntakeMeals();
   renderStations();
   updateFoods();

@@ -156,7 +156,7 @@ body[data-preview-background="black"] {
     inset 0 0 0 1px #66666c,
     inset 0 0 0 2px #35353a,
     inset 0 0 0 4px #171719,
-    0 24px 65px #0007;
+    0 18px 48px rgb(0 0 0 / 28%);
   transform: scale(var(--preview-scale));
   transform-origin: top left;
 }

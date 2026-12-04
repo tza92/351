@@ -103,13 +103,26 @@ sidebar.addEventListener('click', (event) => {
 syncSidebarFrame(false);
 
 const intakeTabs = [...document.querySelectorAll('.suggestion-tabs [role="tab"]')];
+const intakeReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let intakePanelFade;
 
-function selectIntakeTab(activeTab) {
+function selectIntakeTab(activeTab, animate = true) {
+  const activePanel = document.getElementById(activeTab.getAttribute('aria-controls'));
+  const switching = activePanel.hidden;
+  if (switching || !animate) intakePanelFade?.cancel();
+
   for (const tab of intakeTabs) {
     const selected = tab === activeTab;
     tab.setAttribute('aria-selected', String(selected));
     tab.tabIndex = selected ? 0 : -1;
     document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
+  }
+
+  if (switching && animate && !intakeReducedMotion.matches) {
+    intakePanelFade = activePanel.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 180,
+      easing: 'ease-out',
+    });
   }
 }
 
@@ -152,7 +165,7 @@ moreButton.addEventListener('click', (event) => {
   } else {
     intakeSuggestedPanel.removeAttribute('role');
     intakeSuggestedPanel.removeAttribute('aria-labelledby');
-    selectIntakeTab(intakeTabs[0]);
+    selectIntakeTab(intakeTabs[0], false);
   }
 });
 
