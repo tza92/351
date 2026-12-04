@@ -691,13 +691,6 @@
     suggestionDialogTitle.focus({ preventScroll: true });
   }
 
-  function diningNutrition(menu, meal, stationId, entry) {
-    const sourceDate = menu.stationSourceDates?.[stationId] || menu.sourceDate || selectedDate;
-    const key = JSON.stringify([sourceDate, meal, stationId, entry.food, entry.serving]);
-    const id = entry.nutritionId || window.nutritionFacts?.bindings[key];
-    return window.nutritionFacts?.records[id];
-  }
-
   function createIntakeRow(item) {
     const row = suggestionTemplate.content.firstElementChild.cloneNode(true);
     row.querySelector('h3').textContent = item.name;
@@ -1013,7 +1006,9 @@
       const { menu, projected } = window.resolveNutritionMenu(meal, selectedDate);
       if (menu && projected) sectionTitle.textContent = drinkMenu ? 'Projected Drinks Menu' : 'Projected Menu';
       const stations = { ...menu?.stations };
-      if (menu && window.nutritionDrinkStation) stations['drink-station'] = window.nutritionDrinkStation.entries;
+      if ((menu || drinkMenu) && window.nutritionDrinkStation) {
+        stations['drink-station'] = window.nutritionDrinkStation.entries;
+      }
       for (const [stationId, entries] of Object.entries(stations)) {
         if (drinkMenu && stationId === 'drink-station' && foods.some((food) => food.station === stationId)) continue;
         entries.forEach((entry) => {
@@ -1022,7 +1017,7 @@
           if (!foodState.has(key)) {
             const details = data.catalog[entry.food];
             const photo = window.nutritionFoodPhotos?.[details.sourceName] || {};
-            foodState.set(key, { ...details, ...photo, meal, logMeal: snackMenu ? 'Snack' : meal, diningCommonsMeal: meal, category: entry.category || details.category, diets: entry.diets || [], meats: entry.meats || [], station: stationId, serving: entry.serving, nutrition: diningNutrition(menu, meal, stationId, entry), source: stationId === 'drink-station' ? window.nutritionDrinkStation.source : menu.stationSources?.[stationId] || menu.source, quantity: 1, added: 0 });
+            foodState.set(key, { ...details, ...photo, meal, logMeal: snackMenu ? 'Snack' : meal, diningCommonsMeal: meal, category: entry.category || details.category, diets: entry.diets || [], meats: entry.meats || [], station: stationId, serving: entry.serving, nutrition: menu ? window.resolveDiningNutrition(menu, meal, stationId, entry) : undefined, source: stationId === 'drink-station' ? window.nutritionDrinkStation.source : menu.stationSources?.[stationId] || menu.source, quantity: 1, added: 0 });
           }
           const food = foodState.get(key);
           food.added = (window.nutritionTrack?.getQuantity(selectedDate, foodLogKey(food)) || 0)

@@ -16,6 +16,7 @@
   const trackQuantityMax = quantity.max;
   const trackQuantityStep = quantity.step;
   const storageKey = 'nutrition-track-v1';
+  let sheetEntries = new Map();
   const highlightedVitamins = [
     ['Vitamin D', 'Vitamin D (mcg)', 'mcg'],
     ['Vitamin A', 'Vitamin A (RE)', 'RE'],
@@ -259,7 +260,7 @@
       const log = dayLog(date);
       log.entries = log.entries.filter((entry) => !selectedDeletes.has(deleteId({ ...entry, date })));
     });
-    persist();
+    persistEntries();
     setDeleteSelection(false);
     render();
     content.querySelector('.track-delete, .track-add')?.focus({ preventScroll: true });
@@ -306,8 +307,12 @@
   let logs = {};
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
-    if (saved && typeof saved === 'object' && !Array.isArray(saved)) logs = saved;
-    else logs[app.dataset.today] = { entries: [{ key: 'sample-avocado', name: 'Avocado', image: 'avocado.jpg', meal: 'Breakfast', serving: '1 avocado', quantity: 1, macros: [12.8, 22, 3], calories: 240, fibre: 10 }], note: '' };
+    if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+      logs = saved;
+      for (const log of Object.values(logs)) {
+        if (Array.isArray(log?.entries)) log.entries = log.entries.filter((entry) => entry?.key !== 'sample-avocado');
+      }
+    }
   } catch {}
 
   function dayLog(date) {
@@ -320,10 +325,27 @@
     catch { status.textContent = 'Changes are available for this visit. Browser storage is unavailable.'; return false; }
   }
 
+  function notifyEntriesChange() {
+    document.dispatchEvent(new Event('nutrition:trackentrieschange'));
+  }
+
+  function persistEntries() {
+    persist();
+    notifyEntriesChange();
+  }
+
+  function reportEntries(date) {
+    return [...dayLog(date).entries, ...(sheetEntries.get(date) || [])];
+  }
+
   window.nutritionTrack = {
     getPendingKind: () => pendingLogKind,
     getQuantity: (date, key) => dayLog(date).entries.find((entry) => entry.key === key)?.quantity || 0,
     getEntries: (date) => structuredClone(dayLog(date).entries),
+    hasEntries: (date) => {
+      const entries = logs[date]?.entries;
+      return sheetEntries.has(date) || (Array.isArray(entries) && entries.some((entry) => entry.quantity > 0));
+    },
     openQuantityEditor,
   };
 
@@ -501,9 +523,6 @@
   }
 
   function recoverMacroDetails(entry) {
-    if (entry.key === 'sample-avocado') {
-      return { 'Plant Protein (g)': entry.macros[2], 'Unprocessed Animal Protein (g)': 0, 'Processed Meat Protein (g)': 0, ...entry.nutrients };
-    }
     if (Object.hasOwn(entry.nutrients || {}, macroTotalKeys[0])) return entry.nutrients;
     const food = matchingDiningFood(entry);
     if (!food) return entry.nutrients;
@@ -516,11 +535,6 @@
 
   function recoverMicronutrients(entry) {
     if (entry.micronutrientEstimates) return entry;
-    if (entry.key === 'sample-avocado') {
-      const food = { diningCommonsMeal: 'Breakfast',
-        nutrition: { name: 'Avocado', ingredients: 'Avocado', portion: '1 avocado' } };
-      return { ...entry, ...micronutrientsFor(food) };
-    }
     const food = matchingDiningFood(entry);
     if (!food) return entry;
     const { nutrients, micronutrientEstimates } = micronutrientsFor(food);
@@ -844,6 +858,11 @@
         serving.className = 'track-food-serving';
         serving.textContent = entry.quantity === 1 ? entry.serving : `${number(entry.quantity)} servings · ${entry.serving}`;
         text.append(name, serving);
+        row.append(text);
+        if (entry.fromMealSheet) {
+          itemsPanel.append(row);
+          return;
+        }
         const button = document.createElement('button');
         button.className = 'food-quantity track-edit';
         button.type = 'button';
@@ -871,13 +890,14 @@
           const index = [...itemsPanel.querySelectorAll('.track-delete')].indexOf(remove);
           const log = dayLog(entry.date);
           log.entries = log.entries.filter((item) => item.key !== entry.key);
-          persist();
+          persistEntries();
           render();
           const updated = document.getElementById(panelId);
-          const next = updated.querySelectorAll('.track-delete')[Math.min(index, items.length - 2)];
+          const remaining = updated.querySelectorAll('.track-delete');
+          const next = remaining[Math.min(index, remaining.length - 1)];
           (next || updated.previousElementSibling.querySelector('.track-add')).focus({ preventScroll: true });
         });
-        row.append(text, button, remove);
+        row.append(button, remove);
         if (entry.ingredientGroup) {
           const ingredientGroup = entry.ingredientGroup;
           const key = JSON.stringify([entry.date, ingredientGroup.meal || entry.meal, ingredientGroup.station || ingredientGroup.name]);
@@ -965,11 +985,11 @@
     content.querySelector('.track-week-placeholder').hidden = !isWeek;
     periodTabs.querySelectorAll('[data-period]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.period === period)));
     syncPeriodIndicator();
-    const rings = macroRings(dayLog(selected).entries);
+    const rings = macroRings(reportEntries(selected));
     homeMacros.innerHTML = rings;
     if (isWeek) return;
     const dates = reportDates();
-    const entries = dates.flatMap((date) => dayLog(date).entries.map((entry) => ({ ...entry, date })));
+    const entries = dates.flatMap((date) => reportEntries(date).map((entry) => ({ ...entry, date })));
     const format = (date) => dateFormat.format(parseDate(date));
     document.querySelector('#track-report-date').textContent = period === 'day' ? `Report for ${format(selected)}` : `${format(dates[0])} – ${format(dates[6])}`;
     ['previous', 'next'].forEach((direction) => document.querySelector(`.track-${direction}`).setAttribute('aria-label', `${direction === 'previous' ? 'Previous' : 'Next'} ${period}`));
@@ -1268,6 +1288,21 @@
       location.hash = 'track';
     }
   });
+  function createLogEntry(key, food, amount, kind) {
+    const macroDetails = readMacroDetails(food);
+    const estimated = deriveMacroDetails(food, macroDetails);
+    // The default serving uses the published portion. The portion picker can also log a custom unit.
+    const portion = food.diningCommonsMeal && !key.endsWith(':each') ? food.serving : food.nutrition?.portion;
+    const { nutrients, micronutrientEstimates } = micronutrientsFor(food, portion);
+    return { key, name: food.name, image: food.image, meal: food.meal, category: food.category,
+      kind, serving: food.serving, quantity: amount, ingredientGroup: food.ingredientGroup,
+      macros: macroTotalKeys.map((name) => nutrient(food, name)),
+      calories: Number(food.nutrition?.calories) || 0, fibre: nutrientValue(food, 'Dietary Fiber (g)'),
+      nutrients: { ...nutrients, ...macroDetails, ...estimated }, micronutrientEstimates,
+      estimatedMacroDetails: Object.keys(estimated),
+    };
+  }
+
   document.addEventListener('nutrition:logchange', (event) => {
     const { date, key, food, quantity: amount, kind } = event.detail;
     const log = dayLog(date);
@@ -1275,7 +1310,7 @@
       const entry = log.entries.find((item) => item.key === key);
       if (entry) {
         entry.quantity = amount;
-        persist();
+        persistEntries();
         render();
       }
       return;
@@ -1288,21 +1323,8 @@
       expandedGroups.set(`${date}-${logKind}-${label}`, true);
     }
     log.entries = log.entries.filter((entry) => entry.key !== key);
-    if (amount > 0) {
-      const macroDetails = readMacroDetails(food);
-      const estimated = deriveMacroDetails(food, macroDetails);
-      // The default serving uses the published portion. The portion picker can also log a custom unit.
-      const portion = food.diningCommonsMeal && !key.endsWith(':each') ? food.serving : food.nutrition?.portion;
-      const { nutrients, micronutrientEstimates } = micronutrientsFor(food, portion);
-      log.entries.push({ key, name: food.name, image: food.image, meal: food.meal, category: food.category,
-        kind: logKind, serving: food.serving, quantity: amount, ingredientGroup: food.ingredientGroup,
-        macros: macroTotalKeys.map((name) => nutrient(food, name)),
-        calories: Number(food.nutrition?.calories) || 0, fibre: nutrientValue(food, 'Dietary Fiber (g)'),
-        nutrients: { ...nutrients, ...macroDetails, ...estimated }, micronutrientEstimates,
-        estimatedMacroDetails: Object.keys(estimated),
-      });
-    }
-    persist();
+    if (amount > 0) log.entries.push(createLogEntry(key, food, amount, logKind));
+    persistEntries();
     render();
   });
   function openQuantityEditor(entry, trigger, onSave) {
@@ -1328,7 +1350,7 @@
     const entry = log.entries.find((item) => item.key === editing.key);
     if (remove) log.entries = log.entries.filter((item) => item.key !== editing.key);
     else if (entry) entry.quantity = Number(quantity.value);
-    persist();
+    persistEntries();
     render();
     editDialog.close();
   }
@@ -1340,5 +1362,30 @@
     } else saveEdit();
   });
   removeEditButton.addEventListener('click', () => saveEdit(true));
+
+  async function loadMealSheet() {
+    const source = document.querySelector('meta[name="meal-sheet"]')?.content.trim();
+    if (!source || location.protocol === 'file:') return;
+
+    const entries = new Map();
+    try {
+      const response = await fetch(source, { cache: 'no-cache' });
+      if (!response.ok) return;
+      for (const { date, food } of window.readNutritionMealSheet(await response.text())) {
+        const entry = createLogEntry(`meal-sheet:${food.meal}:each`, food, 1, 'meal');
+        entry.fromMealSheet = true;
+        if (!entries.has(date)) entries.set(date, []);
+        entries.get(date).push(entry);
+      }
+    } catch {
+      return;
+    }
+    sheetEntries = entries;
+    render();
+    notifyEntriesChange();
+  }
+
   render();
+  notifyEntriesChange();
+  void loadMealSheet();
 })();

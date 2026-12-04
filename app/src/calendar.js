@@ -22,12 +22,12 @@
   const app = document.querySelector('.app');
   const dashboard = document.querySelector('.dashboard');
   let headerScrolled = false;
-  const weekRange = document.querySelector('.week-label-range');
-  // Keep the prototype's Wednesday and completed Tuesday consistent.
-  const today = new Date(2026, 10, 18, 12);
-  const menuEndDate = fromKey('2026-12-27');
+  const weekTitle = trigger.querySelector('.week-label-expanded');
+  const weekRange = trigger.querySelector('.week-label-range');
+  const today = addDays(new Date(), 0);
+  const scheduledMenuEnd = fromKey('2026-12-27');
+  const menuEndDate = today > scheduledMenuEnd ? today : scheduledMenuEnd;
   const menuEndMonth = new Date(menuEndDate.getFullYear(), menuEndDate.getMonth(), 1, 12);
-  const completed = new Set(['2026-11-17']);
   let selected = new Date(today);
   let pendingDate = new Date(selected);
   let month = new Date(today.getFullYear(), today.getMonth(), 1, 12);
@@ -76,11 +76,13 @@
     const start = startOfWeek(selected);
     weekDays.forEach((button, index) => {
       const date = addDays(start, index);
-      const isToday = key(date) === key(today);
-      const isSelected = key(date) === key(selected);
-      const isComplete = completed.has(key(date));
+      const dateKey = key(date);
+      const isToday = dateKey === key(today);
+      const isSelected = dateKey === key(selected);
       const isFuture = date > today;
-      button.dataset.date = key(date);
+      const isComplete = !isFuture && Boolean(window.nutritionTrack?.hasEntries(dateKey));
+      const canAddFood = isToday || isSelected;
+      button.dataset.date = dateKey;
       button.classList.toggle('is-selected', isSelected);
       button.classList.toggle('day--complete', isComplete);
       button.classList.toggle('day--future', isFuture);
@@ -91,8 +93,8 @@
       else button.removeAttribute('aria-current');
       const state = isComplete ? 'completed' : isFuture ? 'upcoming' : isToday ? 'today' : 'not completed';
       button.setAttribute('aria-label', `${fullDate.format(date)}, ${state}`);
-      button.querySelector('.day-circle').innerHTML = isComplete ? icon('check') : (isToday || isSelected) ? icon('plus') : '';
-      if (button.querySelector('.day-add')) {
+      button.querySelector('.day-circle').innerHTML = isComplete ? icon('check') : canAddFood ? icon('plus') : '';
+      if (canAddFood) {
         button.setAttribute('aria-haspopup', 'dialog');
         button.setAttribute('aria-controls', 'add-tray');
         button.setAttribute('aria-label', `${fullDate.format(date)}, ${state}, add food`);
@@ -127,7 +129,7 @@
         const date = addDays(first, rowIndex * 7 + column);
         const cell = document.createElement('div');
         cell.className = 'calendar-cell';
-        const hasFood = Boolean(window.nutritionTrack?.getEntries(key(date)).some((entry) => entry.quantity > 0));
+        const hasFood = Boolean(window.nutritionTrack?.hasEntries(key(date)));
         cell.classList.toggle('is-complete', hasFood);
         cell.classList.toggle('is-future', !menuCalendar && date > today);
         const matchesFilter = appliedFilter === 'all' || (appliedFilter === 'logged' ? hasFood : !hasFood);
@@ -417,12 +419,12 @@
     event.preventDefault();
     filterOptions[nextIndex].focus({ preventScroll: true });
   });
-  document.addEventListener('nutrition:logchange', () => {
-    // The tracking listener updates its entries later in the same event dispatch.
-    queueMicrotask(() => { if (!dropdown.hidden) renderCalendar(); });
+  document.addEventListener('nutrition:trackentrieschange', () => {
+    renderWeek();
+    if (!dropdown.hidden) renderCalendar();
   });
   weekDays.forEach((button) => button.addEventListener('click', (event) => {
-    const addFood = Boolean(button.querySelector('.day-add'))
+    const addFood = button.getAttribute('aria-controls') === 'add-tray'
       && (Boolean(event.target.closest('.day-circle')) || event.detail === 0);
     selectDate(fromKey(button.dataset.date), !addFood);
     if (addFood) document.dispatchEvent(new CustomEvent('nutrition:openaddtray', { detail: { trigger: button } }));
@@ -545,6 +547,14 @@
     weekStrip.setAttribute('aria-hidden', String(hidden));
   }
   dashboard.addEventListener('scroll', syncScrollHeader, { passive: true });
+  const weekLabelResize = new ResizeObserver(() => {
+    const titleWidth = weekTitle.getBoundingClientRect().width;
+    const rangeWidth = weekRange.getBoundingClientRect().width;
+    trigger.style.setProperty('--week-label-expanded-width', `${titleWidth}px`);
+    trigger.style.setProperty('--week-label-range-width', `${rangeWidth}px`);
+  });
+  weekLabelResize.observe(weekTitle);
+  weekLabelResize.observe(weekRange);
   window.addEventListener('load', syncScrollHeader);
   window.addEventListener('pageshow', syncScrollHeader);
   window.addEventListener('resize', syncScrollHeader);

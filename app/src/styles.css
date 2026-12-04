@@ -166,6 +166,9 @@ button:disabled {
 
 .today-title {
   --title-expanded-size: 32px;
+  --expanded-width: var(--week-label-expanded-width);
+  --range-width: var(--week-label-range-width);
+  --visible-width: calc(var(--expanded-width) + (var(--range-width) - var(--expanded-width)) * var(--header-progress, 0));
   display: flex;
   align-items: center;
   gap: 8px;
@@ -181,13 +184,17 @@ button:disabled {
 .week-label {
   display: grid;
   align-items: center;
+  inline-size: var(--visible-width, max-content);
   height: 1.25em;
-  overflow: hidden;
+  overflow: visible clip;
+  pointer-events: none;
 }
 
 .week-label-expanded,
 .week-label-range {
   grid-area: 1 / 1;
+  justify-self: start;
+  inline-size: max-content;
   white-space: nowrap;
 }
 
@@ -224,6 +231,7 @@ button:disabled {
 }
 
 .today-title.is-history {
+  --visible-width: var(--range-width);
   font-size: 24px;
   line-height: 32px;
 }

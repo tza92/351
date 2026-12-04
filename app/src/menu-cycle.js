@@ -5,6 +5,13 @@
   const unpublishedDates = new Set(cycle.unpublishedDates);
   const modulo = (value, divisor) => ((value % divisor) + divisor) % divisor;
 
+  window.resolveDiningNutrition = (menu, meal, station, item) => {
+    const sourceDate = menu.stationSourceDates?.[station] || menu.sourceDate;
+    const key = JSON.stringify([sourceDate, meal, station, item.food, item.serving]);
+    const id = item.nutritionId || window.nutritionFacts?.bindings[key];
+    return window.nutritionFacts?.records[id];
+  };
+
   for (const [meal, supplement] of Object.entries(cycle.menus)) {
     Object.assign(window.nutritionMenus[meal].catalog, supplement.catalog);
     Object.assign(window.nutritionMenus[meal].days, supplement.days);
