@@ -19,6 +19,8 @@
   let savedFilter = 'all';
   const weekDays = [...document.querySelectorAll('.week .day')];
   const weekStrip = document.querySelector('.week');
+  const streak = weekStrip.querySelector('.streak');
+  const streakCount = streak.querySelector('text');
   const app = document.querySelector('.app');
   const dashboard = document.querySelector('.dashboard');
   let headerScrolled = false;
@@ -50,6 +52,29 @@
 
   function startOfWeek(date) {
     return addDays(date, -((date.getDay() + 6) % 7));
+  }
+
+  function renderStreak(now = new Date()) {
+    const hasEntries = (date) => window.nutritionTrack?.hasEntries(key(date));
+    const currentDay = addDays(now, 0);
+    // A day can only break the streak once it has ended.
+    let date = hasEntries(currentDay) ? currentDay : addDays(currentDay, -1);
+    let count = 0;
+    while (hasEntries(date)) {
+      count++;
+      date = addDays(date, -1);
+    }
+    streakCount.textContent = count;
+    if (count >= 100) streakCount.setAttribute('textLength', '19');
+    else streakCount.removeAttribute('textLength');
+    streak.setAttribute('aria-label', `${count}-day streak`);
+  }
+
+  function refreshStreakAtMidnight() {
+    const now = new Date();
+    renderStreak(now);
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    setTimeout(refreshStreakAtMidnight, midnight - now);
   }
 
   function icon(name) {
@@ -421,6 +446,7 @@
   });
   document.addEventListener('nutrition:trackentrieschange', () => {
     renderWeek();
+    renderStreak();
     if (!dropdown.hidden) renderCalendar();
   });
   weekDays.forEach((button) => button.addEventListener('click', (event) => {
@@ -559,5 +585,6 @@
   window.addEventListener('pageshow', syncScrollHeader);
   window.addEventListener('resize', syncScrollHeader);
   renderWeek();
+  refreshStreakAtMidnight();
   syncScrollHeader();
 })();

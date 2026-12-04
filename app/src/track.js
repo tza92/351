@@ -16,7 +16,6 @@
   const trackQuantityMax = quantity.max;
   const trackQuantityStep = quantity.step;
   const storageKey = 'nutrition-track-v1';
-  let sheetEntries = new Map();
   const highlightedVitamins = [
     ['Vitamin D', 'Vitamin D (mcg)', 'mcg'],
     ['Vitamin A', 'Vitamin A (RE)', 'RE'],
@@ -305,6 +304,7 @@
     event.stopImmediatePropagation();
   }, true);
   let logs = {};
+  const preloadedEntries = new Map();
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
     if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
@@ -335,7 +335,7 @@
   }
 
   function reportEntries(date) {
-    return [...dayLog(date).entries, ...(sheetEntries.get(date) || [])];
+    return [...dayLog(date).entries, ...(preloadedEntries.get(date) || [])];
   }
 
   window.nutritionTrack = {
@@ -344,7 +344,7 @@
     getEntries: (date) => structuredClone(dayLog(date).entries),
     hasEntries: (date) => {
       const entries = logs[date]?.entries;
-      return sheetEntries.has(date) || (Array.isArray(entries) && entries.some((entry) => entry.quantity > 0));
+      return preloadedEntries.has(date) || (Array.isArray(entries) && entries.some((entry) => entry.quantity > 0));
     },
     openQuantityEditor,
   };
@@ -859,7 +859,7 @@
         serving.textContent = entry.quantity === 1 ? entry.serving : `${number(entry.quantity)} servings · ${entry.serving}`;
         text.append(name, serving);
         row.append(text);
-        if (entry.fromMealSheet) {
+        if (entry.preloaded) {
           itemsPanel.append(row);
           return;
         }
@@ -969,9 +969,18 @@
       entry.macros.forEach((value, index) => { totals[index] += value * entry.quantity; });
     }
     return [['Carbs', 130], ['Fats', 72], ['Protein', 100]].map(([label, goal], index) => {
-      const value = number(totals[index]);
-      const progress = Math.min(100, totals[index] / goal * 100);
-      return `<div class="macro"><div class="macro-ring" style="--progress: ${progress}%" role="img" aria-label="${label}: ${value} of ${goal} grams"><span>${value}g<small>of ${goal}g</small></span></div><span>${label}</span></div>`;
+      const total = Number(totals[index].toFixed(1));
+      const value = number(total);
+      const progress = Math.min(100, total / goal * 100);
+      const reachedGoal = total >= goal;
+      const check = reachedGoal ? '<svg class="macro-goal-check" aria-hidden="true"><use href="#check"/></svg>' : '';
+      return `<div class="macro">
+        <div class="macro-ring" style="--progress: ${progress}%" role="img" aria-label="${label}: ${value} of ${goal} grams${reachedGoal ? ', goal reached' : ''}">
+          <span>${value}g<small>of ${goal}g</small></span>
+          ${check}
+        </div>
+        <span>${label}</span>
+      </div>`;
     }).join('');
   }
 
@@ -1363,29 +1372,35 @@
   });
   removeEditButton.addEventListener('click', () => saveEdit(true));
 
-  async function loadMealSheet() {
-    const source = document.querySelector('meta[name="meal-sheet"]')?.content.trim();
-    if (!source || location.protocol === 'file:') return;
-
-    const entries = new Map();
-    try {
-      const response = await fetch(source, { cache: 'no-cache' });
-      if (!response.ok) return;
-      for (const { date, food } of window.readNutritionMealSheet(await response.text())) {
-        const entry = createLogEntry(`meal-sheet:${food.meal}:each`, food, 1, 'meal');
-        entry.fromMealSheet = true;
-        if (!entries.has(date)) entries.set(date, []);
-        entries.get(date).push(entry);
+  function loadPreloadedEntries() {
+    for (const [date, meals] of Object.entries(window.nutritionPreloadedMeals || {})) {
+      const entries = [];
+      for (const [meal, foods] of Object.entries(meals)) {
+        const catalog = window.nutritionMenus[meal]?.catalog;
+        for (const { name, station, serving, sourceDate = date } of foods) {
+          const { menu } = window.resolveNutritionMenu(meal, sourceDate);
+          const item = menu?.stations[station]?.find((entry) =>
+            catalog?.[entry.food]?.name === name && entry.serving === serving);
+          if (!item) {
+            console.warn('Preloaded meal item could not be matched:', date, meal, name, serving);
+            continue;
+          }
+          const details = catalog[item.food];
+          const photo = window.nutritionFoodPhotos?.[details.sourceName];
+          const food = {
+            name, meal, serving, image: photo?.image || details.image,
+            category: item.category || details.category, diningCommonsMeal: meal,
+            nutrition: window.resolveDiningNutrition(menu, meal, station, item),
+          };
+          const key = `preloaded:${meal}:${station}:${item.food}:${serving}:each`;
+          entries.push({ ...createLogEntry(key, food, 1, 'meal'), preloaded: true });
+        }
       }
-    } catch {
-      return;
+      if (entries.length) preloadedEntries.set(date, entries);
     }
-    sheetEntries = entries;
-    render();
-    notifyEntriesChange();
   }
 
+  loadPreloadedEntries();
   render();
   notifyEntriesChange();
-  void loadMealSheet();
 })();

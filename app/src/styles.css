@@ -871,7 +871,7 @@ button:disabled {
 }
 
 .macro:nth-child(3) {
-  --ring-color: #89c5a2;
+  --ring-color: #B9A5E3;
 }
 
 .macro-ring {
@@ -890,6 +890,23 @@ button:disabled {
   border-radius: 50%;
   background: var(--panel);
   content: "";
+}
+
+.macro-goal-check {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 2;
+  width: 24px;
+  height: 24px;
+  padding: 1px;
+  border: 2px solid var(--panel);
+  border-radius: 50%;
+  background: #89c5a2;
+  fill: var(--panel);
+  stroke: var(--panel);
+  stroke-width: 44;
+  stroke-linejoin: round;
 }
 
 .macro-ring > span {
