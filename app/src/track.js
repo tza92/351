@@ -500,7 +500,7 @@
         macroTotalKeys.every((key, index) => nutrient(food, key) === entry.macros?.[index])) return food;
   }
 
-  function recoverMacroDetails(entry, estimatedKeys) {
+  function recoverMacroDetails(entry) {
     if (entry.key === 'sample-avocado') {
       return { 'Plant Protein (g)': entry.macros[2], 'Unprocessed Animal Protein (g)': 0, 'Processed Meat Protein (g)': 0, ...entry.nutrients };
     }
@@ -511,9 +511,7 @@
     for (const name of macroDetailKeys) {
       if (Number.isFinite(entry.nutrients?.[name])) details[name] = entry.nutrients[name];
     }
-    const derived = deriveMacroDetails(food, details);
-    Object.keys(derived).forEach((key) => estimatedKeys.add(key));
-    return { ...entry.nutrients, ...details, ...derived };
+    return { ...entry.nutrients, ...details, ...deriveMacroDetails(food, details) };
   }
 
   function recoverMicronutrients(entry) {
@@ -533,13 +531,13 @@
   }
 
   function renderMacroDetails(entries, days) {
+    const sugarKey = 'Sugar (g)';
     const foods = entries.map((entry) => {
-      const estimated = new Set(entry.estimatedMacroDetails);
-      const nutrients = recoverMacroDetails(entry, estimated) || {};
+      const nutrients = recoverMacroDetails(entry) || {};
       const [carbs, fat, protein] = macroTotalKeys.map((key, index) =>
         Object.hasOwn(nutrients, key) ? nutrients[key] : entry.macros[index]);
       const fibre = entry.fibre;
-      const sugar = nutrients['Sugar (g)'];
+      const sugar = nutrients[sugarKey];
       const reportedAddedSugar = nutrients['Added Sugars (g)'];
       const syrupSugar = nutrients['Sugar from Syrup (g)'] ?? 0;
       // When the split is unknown, count any known syrup first and divide the remaining
@@ -560,11 +558,7 @@
         ? combined : null;
       const otherCarbs = [carbs, fibre, sugar].every(Number.isFinite) && fibre + sugar <= carbs
         ? carbs - fibre - sugar : null;
-      if (reportedAddedSugar == null && addedSugar !== null) estimated.add('Added Sugars (g)');
-      if (estimated.has('Added Sugars (g)') || estimated.has('Sugar from Syrup (g)')) {
-        estimated.add('Natural Sugar (g)');
-      }
-      return { quantity: entry.quantity, estimated, nutrients: {
+      return { quantity: entry.quantity, nutrients: {
         ...nutrients, 'Natural Sugar (g)': naturalSugar, 'Added Sugars (g)': addedSugar,
         'Unsaturated Fat (g)': unsaturatedFat, 'Saturated Fat + Trans Fat (g)': combinedFat,
         'Total Carbohydrates (g)': carbs, 'Total Fat (g)': fat, 'Protein (g)': protein,
@@ -573,55 +567,44 @@
     });
     function amount(key) {
       let subtotal = 0;
-      let incomplete = false;
-      let estimated = false;
       let available = foods.length === 0;
-      for (const { quantity, nutrients, estimated: estimatedKeys } of foods) {
+      for (const { quantity, nutrients } of foods) {
         const value = nutrients[key];
         if (Number.isFinite(value)) {
           subtotal += value * quantity;
           available = true;
-          estimated ||= estimatedKeys.has(key);
-        } else {
-          incomplete = true;
-          if (key === 'Added Sugars (g)' && Number.isFinite(nutrients['Sugar from Syrup (g)'])) {
-            subtotal += nutrients['Sugar from Syrup (g)'] * quantity;
-            available = true;
-            estimated = true;
-          }
+        } else if (key === 'Added Sugars (g)' && Number.isFinite(nutrients['Sugar from Syrup (g)'])) {
+          subtotal += nutrients['Sugar from Syrup (g)'] * quantity;
+          available = true;
         }
       }
-      return { subtotal, incomplete, estimated, available };
+      return { subtotal, available };
     }
-    function grams({ subtotal, incomplete, estimated, available = true }) {
-      if (!available) return 'Data Unavailable';
-      const qualifier = [estimated && 'estimated', incomplete && 'partial'].filter(Boolean).join(', ');
-      return `${number(subtotal)} g${qualifier ? ` (${qualifier})` : ''}`;
+    function grams({ subtotal, available }) {
+      return available ? `${number(subtotal)} g` : 'Data Unavailable';
     }
-    function legendRow(label, colour, value) {
-      return `<div class="track-macro-tone-${colour}"><dt>${label}</dt><dd>${value}</dd></div>`;
+    function legendRow({ name, colour, unprocessedShare }, value) {
+      const definition = value === null ? '<dd hidden></dd>' : `<dd>${value}</dd>`;
+      const swatchStyle = unprocessedShare === undefined ? '' : ` style="--unprocessed-meat-share: ${unprocessedShare}%"`;
+      return `<div class="track-macro-tone-${colour}"${swatchStyle}><dt>${name}</dt>${definition}</div>`;
     }
-    function composition(label, totalKey, parts) {
-      const total = amount(totalKey);
-      const rows = parts.map(([name, key, colour, optional]) => ({ name, colour, optional, ...amount(key) }));
-      const partsTotal = rows.reduce((sum, row) => sum + row.subtotal, 0);
-      const remainder = total.subtotal - partsTotal;
-      const barTotal = Math.max(total.subtotal, partsTotal);
-      // Hide the chart when source values cannot be reconciled with its total.
-      const segments = !total.incomplete && barTotal > 0 && remainder > -0.05
-        ? rows.filter((row) => row.subtotal > 0).map(({ colour, subtotal }) =>
-          `<span class="track-macro-tone-${colour}" style="width: ${subtotal / barTotal * 100}%"></span>`).join('')
-        : '';
+    function composition(label, totalKey, parts, { showWeights = false, showEmptyBar = false, groupLegend } = {}) {
+      const rows = parts.map(([name, key, colour, optional]) => ({ name, key, colour, optional, ...amount(key) }));
+      const chartRows = rows.filter((row) => row.subtotal > 0);
+      const chartTotal = chartRows.reduce((sum, row) => sum + row.subtotal, 0);
+      const segments = chartRows.map(({ name, colour, subtotal }) =>
+        `<span class="track-macro-tone-${colour}" title="${name}" style="width: ${subtotal / chartTotal * 100}%"></span>`).join('');
+      const visibleRows = rows.filter((row) => !row.optional || row.subtotal > 0);
+      const legend = groupLegend ? groupLegend(visibleRows) : visibleRows;
       return `
         <div class="track-macro-composition">
           <div class="track-macro-detail-line">
             <h4>${label}</h4>
-            <span class="track-macro-composition-total">${grams(total)}</span>
+            ${showWeights ? `<span class="track-macro-composition-total">${grams(amount(totalKey))}</span>` : ''}
           </div>
-          ${segments ? `<div class="track-macro-bar" aria-hidden="true">${segments}</div>` : ''}
+          ${segments || showEmptyBar ? `<div class="track-macro-bar" aria-hidden="true">${segments}</div>` : ''}
           <dl class="track-macro-detail-parts">
-            ${rows.filter((row) => !row.optional || row.subtotal > 0)
-              .map((row) => legendRow(row.name, row.colour, grams(row))).join('')}
+            ${legend.map((row) => legendRow(row, showWeights && row.key !== sugarKey ? grams(row) : null)).join('')}
           </dl>
         </div>`;
     }
@@ -632,29 +615,31 @@
       <div class="track-macro-breakdown">
         <section class="track-macro-detail">
           <h3>Carbohydrates</h3>
-          ${composition('Total carbohydrates', 'Total Carbohydrates (g)', [
+          ${/* Please do not delete. Keep this breakdown available to restore.
+          composition('Total carbohydrates', 'Total Carbohydrates (g)', [
             ['Fibre', 'Dietary Fiber (g)', 'preferred'],
-            ['Sugars', 'Sugar (g)', 'moderate'],
+            ['Sugars', sugarKey, 'moderate'],
             ['Other carbohydrates', 'Other Carbohydrates (g)', 'related'],
-          ])}
+          ], { showWeights: true })
+          */ ''}
           <div class="track-macro-fibre">
             <dl class="track-macro-detail-line"><dt>Fibre goal</dt><dd>${grams(fibre)} / ${number(fibreGoal)} g</dd></dl>
             <div class="track-macro-bar" aria-hidden="true">
               <span class="track-macro-tone-preferred" style="width: ${fibreProgress}%"></span>
             </div>
           </div>
-          ${composition('Total sugars', 'Sugar (g)', [
+          ${composition('Sugar Breakdown', sugarKey, [
             ['Naturally occurring', 'Natural Sugar (g)', 'preferred'],
             ['Added sugars', 'Added Sugars (g)', 'moderate'],
-          ])}
+          ], { showEmptyBar: true })}
         </section>
         <section class="track-macro-detail">
           <h3>Fats</h3>
-          ${composition('Total fat', 'Total Fat (g)', [
+          ${composition('Fat Breakdown', 'Total Fat (g)', [
             ['Unsaturated fat', 'Unsaturated Fat (g)', 'preferred'],
             ['Saturated fat', 'Saturated Fat (g)', 'moderate'],
-            ['Trans fat', 'Trans Fat (g)', 'limit'],
             ['Saturated + trans fat', 'Saturated Fat + Trans Fat (g)', 'moderate', true],
+            ['Trans fat', 'Trans Fat (g)', 'limit'],
           ])}
         </section>
         <section class="track-macro-detail">
@@ -663,7 +648,19 @@
             ['Plant protein', 'Plant Protein (g)', 'preferred'],
             ['Unprocessed animal protein', 'Unprocessed Animal Protein (g)', 'related'],
             ['Processed meat protein', 'Processed Meat Protein (g)', 'limit'],
-          ])}
+          ], {
+            groupLegend: ([plant, unprocessed, processed]) => {
+              const unprocessedGrams = Math.max(0, unprocessed.subtotal);
+              const subtotal = unprocessedGrams + Math.max(0, processed.subtotal);
+              return [plant, {
+                name: 'Meat protein',
+                colour: 'meat-protein',
+                subtotal,
+                available: unprocessed.available || processed.available,
+                unprocessedShare: subtotal > 0 ? unprocessedGrams / subtotal * 100 : undefined,
+              }];
+            },
+          })}
         </section>
       </div>`;
   }

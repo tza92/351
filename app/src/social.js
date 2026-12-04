@@ -137,7 +137,6 @@
   achievementsButton.addEventListener('click', () => {
     if (achievementsButton.getAttribute('aria-disabled') === 'true') return;
     collection.showModal();
-    achievementsButton.classList.remove('has-reward');
   });
   collection.addEventListener('close', () => {
     if (!content.hidden) achievementsButton.focus({ preventScroll: true });
@@ -167,6 +166,9 @@
     const nextCount = parseInt(count.textContent, 10) + 1;
     count.textContent = `${nextCount}x`;
     syncBadgeTier(card);
+    const reveal = document.createElement('dialog');
+    reveal.className = 'social-reward-dialog';
+    reveal.setAttribute('aria-label', 'Check-in reward');
     const reward = document.createElement('div');
     reward.className = 'social-check-in-reward';
     reward.setAttribute('aria-hidden', 'true');
@@ -193,10 +195,17 @@
     reward.style.height = `${height}px`;
     reward.style.left = `${centerX - width / 2}px`;
     reward.style.top = `${centerY - height / 2}px`;
-    content.append(reward);
+    reveal.append(reward);
+    content.append(reveal);
+    reveal.addEventListener('close', () => {
+      reveal.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
+    });
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const animate = (element, frames, options) => element.animate(frames, options).finished.catch(() => {});
+    const animate = (element, frames, options) => {
+      if (reveal.open) return element.animate(frames, options).finished.catch(() => {});
+    };
     try {
+      reveal.showModal();
       if (!reducedMotion) {
         await animate(reward, [
           { opacity: 0, transform: 'translateY(30px) scale(.85) rotate(-5deg)' },
@@ -212,10 +221,10 @@
         ], { duration: 800, easing: 'cubic-bezier(.45, 0, .2, 1)' });
       }
       flipper.style.transform = 'rotateY(180deg)';
-      checkInStatus.textContent = `${card.querySelector('h3').textContent} earned!`;
       await animate(reward, [{ opacity: 1 }, { opacity: 1 }], { duration: 1100 });
 
-      if (!reducedMotion && !content.hidden) {
+      if (reveal.open && !reducedMotion && !content.hidden) {
+        reveal.classList.add('is-collecting');
         const target = achievementsIcon.getBoundingClientRect();
         const offsetX = target.left + target.width / 2 - centerX;
         const offsetY = target.top + target.height / 2 - centerY;
@@ -226,10 +235,11 @@
         ], { duration: 620, easing: 'cubic-bezier(.45, 0, .2, 1)', fill: 'forwards' });
       }
     } finally {
-      reward.remove();
+      if (reveal.open) reveal.close();
+      reveal.remove();
       checkInSend.textContent = 'Checked in';
       achievementsButton.removeAttribute('aria-disabled');
-      achievementsButton.classList.add('has-reward');
+      checkInStatus.textContent = `${card.querySelector('h3').textContent} earned!`;
     }
     if (!reducedMotion && !content.hidden) {
       achievementsIcon.animate([

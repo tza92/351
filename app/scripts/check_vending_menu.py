@@ -139,11 +139,15 @@ async def main():
             assert all(item['kind'] == 'snack' and item['meal'] == 'Snack' for item in saved), saved
             assert all(item['image'].startswith('vending-') for item in saved), saved
             mentos = next(item for item in saved if item['name'] == 'Mentos Rainbow')
-            assert mentos['fibre'] is None and mentos['nutrients']['Dietary Fiber (g)'] is None, mentos
+            assert mentos['fibre'] is None and mentos['nutrients'].get('Dietary Fiber (g)') is None, mentos
             await page.evaluate("location.hash = 'track'")
-            fibre = page.locator('.track-macro-detail-parts > div').filter(
-                has=page.locator('dt', has_text='Fibre')).locator('dd')
-            await expect(fibre).to_have_text('3.6 g (partial)')
+            details = page.locator('#track-nutrient-details')
+            await page.locator('.track-more').click()
+            await expect(details.get_by_role('heading', name='Total carbohydrates')).to_have_count(0)
+            sugars = details.locator('.track-macro-composition').filter(
+                has=page.get_by_role('heading', name='Sugar Breakdown'))
+            await expect(sugars.locator('.track-macro-bar')).to_be_visible()
+            await expect(details.get_by_text('Fibre goal', exact=True)).to_have_count(0)
             assert 'NaN' not in await page.locator('.track-content').inner_text()
             await page.evaluate("location.hash = 'menu'")
             await page.locator('#menu-search').fill('')

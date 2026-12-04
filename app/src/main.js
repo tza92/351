@@ -157,50 +157,53 @@ moreButton.addEventListener('click', (event) => {
 });
 
 // Mouse swipes emulate dragging a touchscreen; native touch scrolling stays native.
-const dashboard = document.querySelector('.dashboard');
-let swipe = null;
-let suppressSwipeClick = false;
+function enableMouseScroll(scroller) {
+  let swipe = null;
+  let suppressSwipeClick = false;
 
-dashboard.addEventListener('pointerdown', (event) => {
-  suppressSwipeClick = false;
-  if (event.pointerType !== 'mouse' || event.button !== 0) return;
-  swipe = {
-    pointerId: event.pointerId,
-    startY: event.clientY,
-    scrollTop: dashboard.scrollTop,
-    dragging: false,
-  };
-});
+  scroller.addEventListener('pointerdown', (event) => {
+    suppressSwipeClick = false;
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    const dialog = event.target.closest('dialog');
+    if (dialog && dialog !== scroller) return;
+    swipe = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      scrollTop: scroller.scrollTop,
+      dragging: false,
+    };
+  });
 
-window.addEventListener('pointermove', (event) => {
-  if (!swipe || event.pointerId !== swipe.pointerId) return;
-  const distance = event.clientY - swipe.startY;
-  if (!swipe.dragging && Math.abs(distance) < 6) return;
-  if (!swipe.dragging) {
-    swipe.dragging = true;
-    dashboard.setPointerCapture(event.pointerId);
-    dashboard.classList.add('is-swiping');
+  window.addEventListener('pointermove', (event) => {
+    if (!swipe || event.pointerId !== swipe.pointerId) return;
+    const distance = event.clientY - swipe.startY;
+    if (!swipe.dragging && Math.abs(distance) < 6) return;
+    if (!swipe.dragging) {
+      swipe.dragging = true;
+      scroller.setPointerCapture(event.pointerId);
+    }
+    event.preventDefault();
+    scroller.scrollTop = swipe.scrollTop - distance;
+  });
+
+  function endSwipe(event) {
+    if (!swipe || event.pointerId !== swipe.pointerId) return;
+    suppressSwipeClick = swipe.dragging;
+    swipe = null;
   }
-  event.preventDefault();
-  dashboard.scrollTop = swipe.scrollTop - distance;
-});
 
-function endSwipe(event) {
-  if (!swipe || event.pointerId !== swipe.pointerId) return;
-  suppressSwipeClick = swipe.dragging;
-  swipe = null;
-  dashboard.classList.remove('is-swiping');
-  if (dashboard.hasPointerCapture(event.pointerId)) {
-    dashboard.releasePointerCapture(event.pointerId);
-  }
+  window.addEventListener('pointerup', endSwipe);
+  window.addEventListener('pointercancel', endSwipe);
+  scroller.addEventListener('lostpointercapture', endSwipe);
+  scroller.addEventListener('dragstart', (event) => {
+    if (swipe) event.preventDefault();
+  });
+  scroller.addEventListener('click', (event) => {
+    if (!suppressSwipeClick || event.detail === 0) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    suppressSwipeClick = false;
+  }, true);
 }
 
-window.addEventListener('pointerup', endSwipe);
-window.addEventListener('pointercancel', endSwipe);
-dashboard.addEventListener('lostpointercapture', endSwipe);
-dashboard.addEventListener('click', (event) => {
-  if (!suppressSwipeClick || event.detail === 0) return;
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  suppressSwipeClick = false;
-}, true);
+document.querySelectorAll('.dashboard, .social-content, .social-collection').forEach(enableMouseScroll);
