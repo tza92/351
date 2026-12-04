@@ -1,15 +1,17 @@
 (() => {
   const content = document.querySelector('.social-content');
-  const socialTabs = content.querySelector('.social-tabs');
-  content.querySelectorAll('.social-recipe-toggle').forEach(button => {
-    const dialog = document.getElementById(button.getAttribute('aria-controls'));
-    button.addEventListener('click', () => {
-      dialog.showModal();
-      button.setAttribute('aria-expanded', 'true');
+  document.querySelectorAll('.social-recipe-dialog').forEach(dialog => {
+    let recipeButton;
+    document.querySelectorAll(`.social-recipe-toggle[aria-controls="${dialog.id}"]`).forEach(button => {
+      button.addEventListener('click', () => {
+        recipeButton = button;
+        dialog.showModal();
+        button.setAttribute('aria-expanded', 'true');
+      });
     });
     dialog.addEventListener('close', () => {
-      button.setAttribute('aria-expanded', 'false');
-      button.focus({ preventScroll: true });
+      recipeButton?.setAttribute('aria-expanded', 'false');
+      recipeButton?.focus({ preventScroll: true });
     });
     dialog.addEventListener('click', event => {
       if (event.target !== dialog) return;
@@ -31,20 +33,118 @@
       });
     });
   });
-  const itemsToggle = content.querySelector('.social-items-toggle');
-  itemsToggle.addEventListener('click', () => {
-    const expanded = itemsToggle.getAttribute('aria-expanded') !== 'true';
-    itemsToggle.setAttribute('aria-expanded', String(expanded));
-    content.querySelectorAll('[data-more-items]').forEach(item => { item.hidden = !expanded; });
-    itemsToggle.textContent = expanded ? 'See less' : 'See more';
+  content.querySelectorAll('.social-items-toggle').forEach(button => {
+    const results = document.getElementById(button.getAttribute('aria-controls'));
+    const label = button.querySelector('.social-items-label') || button;
+    const moreText = label.textContent;
+    button.addEventListener('click', () => {
+      const expanded = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', String(expanded));
+      results.querySelectorAll('[data-more-items]').forEach(item => { item.hidden = !expanded; });
+      label.textContent = expanded ? (label === button ? 'See less' : 'Less') : moreText;
+    });
   });
-  const viewButtons = [...socialTabs.querySelectorAll('[data-social-view]')];
-  let viewAnimation;
-  const checkIn = content.querySelector('#social-check-in');
+  const feedFilters = content.querySelectorAll('[data-social-filter]');
+  const posts = [...content.querySelectorAll('[data-social-post]')];
+  const filterOptions = content.querySelector('.social-filter-options');
+  const repostedFilter = content.querySelector('.social-reposted-filter');
+  const emptyFeed = content.querySelector('.social-feed-empty');
+  let activeFilter = 'all';
+
+  function filterPosts() {
+    posts.forEach(post => {
+      const matchesCategory = activeFilter === 'all' || post.dataset.socialPost === activeFilter;
+      const isReposted = post.querySelector('.social-post-repost[aria-pressed="true"]');
+      post.hidden = !matchesCategory || (repostedFilter.checked && !isReposted);
+    });
+    emptyFeed.hidden = posts.some(post => !post.hidden);
+  }
+
+  feedFilters.forEach(button => button.addEventListener('click', () => {
+    activeFilter = button.dataset.socialFilter;
+    feedFilters.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+    filterPosts();
+  }));
+  repostedFilter.addEventListener('change', filterPosts);
+  document.addEventListener('click', event => {
+    if (filterOptions.open && !filterOptions.contains(event.target)) filterOptions.open = false;
+  });
+  filterOptions.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !filterOptions.open) return;
+    filterOptions.open = false;
+    filterOptions.querySelector('summary').focus();
+  });
+
+  const shareStatus = content.querySelector('.social-share-status');
+  let shareStatusTimeout;
+  function showShareStatus(message) {
+    clearTimeout(shareStatusTimeout);
+    shareStatus.textContent = message;
+    shareStatusTimeout = setTimeout(() => { shareStatus.textContent = ''; }, 2500);
+  }
+
+  content.querySelectorAll('.social-poll-post').forEach(post => {
+    const like = post.querySelector('.social-post-like');
+    const repost = post.querySelector('.social-post-repost');
+    const share = post.querySelector('.social-post-share');
+
+    like.addEventListener('click', () => {
+      const liked = like.getAttribute('aria-pressed') !== 'true';
+      like.setAttribute('aria-pressed', String(liked));
+      like.setAttribute('aria-label', `Like post, ${liked ? '1,401' : '1,400'} likes`);
+    });
+    repost.addEventListener('click', () => {
+      const reposted = repost.getAttribute('aria-pressed') !== 'true';
+      repost.setAttribute('aria-pressed', String(reposted));
+      filterPosts();
+      if (post.hidden) filterOptions.querySelector('summary').focus({ preventScroll: true });
+    });
+    share.addEventListener('click', async () => {
+      const url = new URL(location.href);
+      url.hash = 'social';
+      url.searchParams.set('post', post.id);
+
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: post.querySelector('h2').textContent, url: url.href });
+          return;
+        } catch (error) {
+          if (error.name === 'AbortError') return;
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(url.href);
+        showShareStatus('Post link copied');
+      } catch {
+        showShareStatus('Couldn’t copy the post link');
+      }
+    });
+  });
+
+  const linkedPost = new URLSearchParams(location.search).get('post');
+  if (!content.hidden && linkedPost) {
+    const post = posts.find(item => item.id === linkedPost);
+    requestAnimationFrame(() => post?.scrollIntoView({ block: 'start', inline: 'nearest' }));
+  }
+
   const collection = content.querySelector('#social-collection');
-  const checkInGate = content.querySelector('.social-check-in-gate');
+  const achievementsButton = content.querySelector('.social-achievements-button');
+  const achievementsIcon = achievementsButton.querySelector('svg');
+  const header = content.querySelector('.social-header');
   const checkInSend = content.querySelector('.social-check-in-send');
   const checkInStatus = content.querySelector('.social-check-in-status');
+
+  achievementsButton.addEventListener('click', () => {
+    if (achievementsButton.getAttribute('aria-disabled') === 'true') return;
+    collection.showModal();
+    achievementsButton.classList.remove('has-reward');
+  });
+  collection.addEventListener('close', () => {
+    if (!content.hidden) achievementsButton.focus({ preventScroll: true });
+  });
+  new MutationObserver(() => {
+    if (content.hidden && collection.open) collection.close();
+  }).observe(content, { attributes: true, attributeFilter: ['hidden'] });
 
   function syncBadgeTier(card) {
     const count = card.querySelector('.social-badge-count');
@@ -58,8 +158,9 @@
   collection.querySelectorAll('.social-badge-card').forEach(syncBadgeTier);
 
   checkInSend.addEventListener('click', async () => {
-    if (checkInSend.disabled) return;
-    checkInSend.disabled = true;
+    if (checkInSend.getAttribute('aria-disabled') === 'true') return;
+    checkInSend.setAttribute('aria-disabled', 'true');
+    achievementsButton.setAttribute('aria-disabled', 'true');
     const cards = [...collection.querySelectorAll('.social-badge-card')];
     const card = cards[Math.floor(Math.random() * cards.length)];
     const count = card.querySelector('.social-badge-count');
@@ -82,113 +183,63 @@
     back.append(backLabel, backMark);
     flipper.append(back, face);
     reward.append(flipper);
-    const gateBounds = checkInGate.getBoundingClientRect();
-    const width = Math.min(240, gateBounds.width - 64);
-    const height = Math.min(330, gateBounds.height - 48);
+    const feedBounds = content.getBoundingClientRect();
+    const feedTop = header.getBoundingClientRect().bottom;
+    const width = Math.min(240, feedBounds.width - 32);
+    const height = Math.min(330, feedBounds.bottom - feedTop - 24);
+    const centerX = feedBounds.left + feedBounds.width / 2;
+    const centerY = (feedTop + feedBounds.bottom) / 2;
     reward.style.width = `${width}px`;
     reward.style.height = `${height}px`;
-    const startX = gateBounds.left + (gateBounds.width - width) / 2;
-    const startY = gateBounds.top + (gateBounds.height - height) / 2;
-    reward.style.left = `${startX}px`;
-    reward.style.top = `${startY}px`;
-    document.body.append(reward);
-    checkInSend.closest('.social-check-in-intro').hidden = true;
-    checkIn.dataset.revealPhase = 'opening';
-    viewButtons.forEach(button => { button.disabled = true; });
-    const bottomNav = document.querySelector('.bottom-nav');
-    bottomNav.inert = true;
+    reward.style.left = `${centerX - width / 2}px`;
+    reward.style.top = `${centerY - height / 2}px`;
+    content.append(reward);
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const animate = async (element, frames, options) => {
-      if (!reducedMotion) await element.animate(frames, options).finished.catch(() => {});
-    };
+    const animate = (element, frames, options) => element.animate(frames, options).finished.catch(() => {});
     try {
-      await animate(reward, [
-        { opacity: 0, transform: 'translateY(30px) scale(.85) rotate(-5deg)' },
-        { opacity: 1, transform: 'translateY(0) scale(1) rotate(0)' },
-      ], { duration: 450, easing: 'cubic-bezier(.2, 0, 0, 1)' });
-      await animate(reward, [
-        { transform: 'rotate(0)' }, { transform: 'rotate(-3deg)' },
-        { transform: 'rotate(3deg)' }, { transform: 'rotate(0)' },
-      ], { duration: 350, easing: 'ease-in-out' });
-      await animate(flipper, [
-        { transform: 'rotateY(0)' },
-        { transform: 'rotateY(180deg)' },
-      ], { duration: 800, easing: 'cubic-bezier(.45, 0, .2, 1)' });
+      if (!reducedMotion) {
+        await animate(reward, [
+          { opacity: 0, transform: 'translateY(30px) scale(.85) rotate(-5deg)' },
+          { opacity: 1, transform: 'translateY(0) scale(1) rotate(0)' },
+        ], { duration: 450, easing: 'cubic-bezier(.2, 0, 0, 1)' });
+        await animate(reward, [
+          { transform: 'rotate(0)' }, { transform: 'rotate(-3deg)' },
+          { transform: 'rotate(3deg)' }, { transform: 'rotate(0)' },
+        ], { duration: 350, easing: 'ease-in-out' });
+        await animate(flipper, [
+          { transform: 'rotateY(0)' },
+          { transform: 'rotateY(180deg)' },
+        ], { duration: 800, easing: 'cubic-bezier(.45, 0, .2, 1)' });
+      }
       flipper.style.transform = 'rotateY(180deg)';
-      checkIn.dataset.revealPhase = 'revealed';
       checkInStatus.textContent = `${card.querySelector('h3').textContent} earned!`;
-      await animate(reward, [{ transform: 'scale(1.04)' }, { transform: 'scale(1)' }], { duration: 1000, easing: 'ease-out' });
+      await animate(reward, [{ opacity: 1 }, { opacity: 1 }], { duration: 1100 });
 
-      // Reveal the destination while keeping user scrolling locked until landing.
-      card.style.opacity = '0';
-      content.classList.add('is-revealing');
-      checkIn.classList.remove('is-locked');
-      checkInGate.hidden = true;
-      const contentBounds = content.getBoundingClientRect();
-      const headerHeight = content.querySelector('.social-header').getBoundingClientRect().height;
-      const cardBounds = card.getBoundingClientRect();
-      content.scrollTop += cardBounds.top - contentBounds.top - headerHeight - (contentBounds.height - headerHeight - cardBounds.height) / 2;
-      const target = card.getBoundingClientRect();
-      checkIn.dataset.revealPhase = 'placing';
-      await animate(collection, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
-      reward.style.transformOrigin = 'top left';
-      await animate(reward, [
-        { transform: 'translate(0, 0) scale(1)' },
-        { transform: `translate(${target.left - startX}px, ${target.top - startY}px) scale(${target.width / width}, ${target.height / height})` },
-      ], { duration: 900, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+      if (!reducedMotion && !content.hidden) {
+        const target = achievementsIcon.getBoundingClientRect();
+        const offsetX = target.left + target.width / 2 - centerX;
+        const offsetY = target.top + target.height / 2 - centerY;
+        const scale = target.width / height;
+        await animate(reward, [
+          { transform: 'translate(0, 0) scale(1)' },
+          { transform: `translate(${offsetX}px, ${offsetY}px) scale(${scale})` },
+        ], { duration: 620, easing: 'cubic-bezier(.45, 0, .2, 1)', fill: 'forwards' });
+      }
     } finally {
       reward.remove();
-      card.style.removeProperty('opacity');
-      checkIn.classList.remove('is-locked');
-      content.classList.remove('is-revealing');
-      checkIn.dataset.revealPhase = 'complete';
-      checkInGate.hidden = true;
-      collection.inert = false;
-      bottomNav.inert = false;
-      viewButtons.forEach(button => { button.disabled = false; });
-      card.querySelector('h3').setAttribute('tabindex', '-1');
-      card.querySelector('h3').focus({ preventScroll: true });
+      checkInSend.textContent = 'Checked in';
+      achievementsButton.removeAttribute('aria-disabled');
+      achievementsButton.classList.add('has-reward');
+    }
+    if (!reducedMotion && !content.hidden) {
+      achievementsIcon.animate([
+        { transform: 'scale(1)' },
+        { transform: 'scale(1.25)', offset: .35 },
+        { transform: 'scale(1)' },
+      ], { duration: 360, easing: 'ease-out' });
     }
   });
 
-  const scrollLocked = () => !checkIn.hidden && (checkIn.classList.contains('is-locked') || content.classList.contains('is-revealing'));
-  content.addEventListener('wheel', event => { if (scrollLocked()) event.preventDefault(); }, { passive: false });
-  content.addEventListener('touchmove', event => { if (scrollLocked()) event.preventDefault(); }, { passive: false });
-
-  function syncSocialIndicator() {
-    if (content.hidden) return;
-    const label = socialTabs.querySelector('[aria-pressed="true"] span');
-    const bounds = label.getBoundingClientRect();
-    socialTabs.style.setProperty('--indicator-x', `${bounds.left - socialTabs.getBoundingClientRect().left}px`);
-    socialTabs.style.setProperty('--indicator-width', `${bounds.width}px`);
-  }
-  viewButtons.forEach(button => button.addEventListener('click', () => {
-    if (button.getAttribute('aria-pressed') === 'true') return;
-    socialTabs.classList.add('is-switching');
-    viewAnimation?.cancel();
-    viewButtons.forEach(tab => {
-      const active = tab === button;
-      tab.setAttribute('aria-pressed', String(active));
-      document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
-    });
-    syncSocialIndicator();
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const panel = document.getElementById(button.getAttribute('aria-controls'));
-      const direction = button.dataset.socialView === 'happening' ? 1 : -1;
-      viewAnimation = panel.animate([
-        { opacity: .6, transform: `translateX(${direction * 24}px)` },
-        { opacity: 1, transform: 'translateX(0)' },
-      ], { duration: 240, easing: 'cubic-bezier(.2, 0, 0, 1)' });
-    }
-  }));
-  new ResizeObserver(syncSocialIndicator).observe(socialTabs);
-  new MutationObserver(() => {
-    if (!content.hidden) {
-      socialTabs.classList.remove('is-switching');
-      syncSocialIndicator();
-    }
-  }).observe(content, { attributes: true, attributeFilter: ['hidden'] });
-  document.fonts.ready.then(syncSocialIndicator);
   const feedbackForm = document.querySelector('#social-feedback-form');
   const feedback = document.querySelector('#social-feedback');
   const feedbackStatus = document.querySelector('.social-feedback-status');

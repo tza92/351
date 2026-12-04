@@ -26,16 +26,18 @@ async def main():
             await page.locator('.menu-other-toggle').click()
             await page.locator('[data-menu-location="Starbucks"]').click()
             rows = page.locator('.menu-foods .menu-food:not(.menu-food--addin)')
-            await expect(rows).to_have_count(651)
+            await expect(rows).to_have_count(283)
             products = await page.evaluate('window.nutritionStarbucks.products')
+            assert len({product['sourceName'] for product in products if product['isBeverage']}) == 75
             for product in products:
                 photo = manifest['products'].get(product['sourceName'])
                 assert product.get('image') == (photo['image'] if photo else None), product['name']
                 if photo:
                     assert photo['imageUrl'].startswith('https://cloudassets.starbucks.com/')
-            await expect(page.locator('.menu-foods .food-thumbnail img')).to_have_count(209)
-            await expect(page.locator('.menu-station-content > .menu-food-list > li')).to_have_count(211)
-            await expect(rows.locator('.food-thumbnail--placeholder')).to_have_count(2)
+            await expect(page.locator('.menu-foods .food-thumbnail img')).to_have_count(90)
+            await expect(page.locator('.menu-station-content > .menu-food-list > li')).to_have_count(90)
+            await expect(page.locator('.menu-product-toggle[aria-expanded="true"]')).to_have_count(0)
+            await expect(rows.locator('.food-thumbnail--placeholder')).to_have_count(0)
             # Decode every image, including lazy images below the viewport.
             await page.locator('.menu-foods img').evaluate_all('''images => Promise.all(images.map(async image => {
                 image.loading = 'eager';
@@ -46,10 +48,20 @@ async def main():
             await expect(page.locator('.menu-calendar-toggle')).not_to_be_visible()
             await expect(page.locator('.menu-foods')).to_have_attribute('aria-label', 'Starbucks food and drinks')
             assert await page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            await page.locator('[data-station="starbucks-bottled-beverages"]').click()
+            bottles = page.locator('.menu-station-content > .menu-food-list > .menu-food')
+            await expect(bottles.locator('.food-name')).to_have_text([
+                'EARTH Water - 500 mL', 'Montellier Sparkling Water', 'Kiju Organic Apple Juice'])
+            await expect(bottles.locator('.food-serving')).to_have_text(['500 ml', '355 ml', '200 ml'])
+            await expect(bottles.locator('.food-quantity:visible')).to_have_count(3)
+            await expect(bottles.locator('.food-add:visible')).to_have_count(3)
+            await expect(page.locator('.menu-foods .menu-product-toggle')).to_have_count(0)
             await page.locator('[data-station="starbucks-all-day-lunch"]').click()
             await expect(rows).to_have_count(5)
             await page.locator('[data-station="all"]').click()
             search = page.locator('#menu-search')
+            await search.fill('Chocolate Cream Cold Brew')
+            await expect(rows).to_have_count(0)
             await search.fill('Caffè Americano')
             assert await rows.count() >= 4
             americano = page.locator('.menu-product-card').filter(has=page.locator('.menu-product-title', has_text='Caffè Americano')).filter(has_not=page.locator('.menu-product-title', has_text='Iced'))
@@ -57,6 +69,9 @@ async def main():
             await expect(americano.locator('.food-thumbnail img')).to_have_count(1)
             toggle = americano.locator('.menu-product-toggle')
             options = americano.locator('.menu-product-sizes')
+            await expect(toggle).to_have_attribute('aria-expanded', 'false')
+            await expect(options).not_to_be_visible()
+            await toggle.click()
             await expect(toggle).to_have_attribute('aria-expanded', 'true')
             await expect(americano.locator('.menu-product-heading')).to_have_css('background-color', 'rgb(61, 63, 67)')
             assert await toggle.get_attribute('aria-controls') == await options.get_attribute('id')
@@ -101,7 +116,6 @@ async def main():
             await expect(page.locator('#portion-unit-toggle')).to_be_disabled()
             await page.locator('#quantity-input').fill('2')
             await page.locator('.portion-save').click()
-            await short.locator('.food-add').click()
             await expect(page.locator('#add-tray')).to_be_visible()
             await expect(page.locator('.add-tray-items img').first).to_be_visible()
             await page.locator('.add-tray-save').click()
@@ -111,12 +125,9 @@ async def main():
             assert item['serving'] == 'Short, 236 ml'
             assert item['image'] == manifest['products']['Caffè Americano']['image']
             await page.evaluate("location.hash = 'menu'")
-            await search.fill('Beyond Meat')
-            await expect(rows).to_have_count(1)
-            await rows.locator('[data-action="nutrition"]').click()
-            await expect(panel.locator('.nutrition-content')).to_contain_text('Per estimated serving')
-            await expect(panel.locator('.nutrition-content')).to_contain_text('Prototype estimate')
-            await panel.locator('.nutrition-close').click()
+            for removed_food in ('Beyond Meat', 'Southwest Potato'):
+                await search.fill(removed_food)
+                await expect(rows).to_have_count(0)
             await search.fill('')
             # The meal sheet must return lunch items to the tray even when opened for breakfast.
             await page.locator('.add-button').click()
@@ -125,6 +136,9 @@ async def main():
             sheet = page.locator('#add-meal-dialog')
             await sheet.locator('.add-meal-location').click()
             await sheet.locator('[data-location="Starbucks"]').click()
+            await sheet.locator('#menu-search').fill('Kiju Organic Apple Juice')
+            await expect(sheet.locator('.menu-food .food-add')).to_be_visible()
+            await expect(sheet.locator('.menu-product-toggle')).to_have_count(0)
             await sheet.locator('#menu-search').fill('Crispy Grilled Cheese')
             await sheet.locator('.food-add').click()
             await expect(sheet).not_to_be_visible()
@@ -135,7 +149,7 @@ async def main():
             assert cheese['meal'] == 'Lunch' and cheese['kind'] == 'meal', cheese
             await search.fill('')
             await page.evaluate("document.dispatchEvent(new CustomEvent('nutrition:datechange', {detail:{date:'2027-01-05'}}))")
-            await expect(rows).to_have_count(651)
+            await expect(rows).to_have_count(283)
             await page.screenshot(path=str(ROOT / f'.dev/starbucks-menu-{width}.png'))
             # Sizes remain independent when selected together from one shared card.
             await page.locator('.add-button').click()
@@ -145,6 +159,8 @@ async def main():
             await sheet.locator('[data-location="Starbucks"]').click()
             await sheet.locator('#menu-search').fill('Caffè Americano')
             sizes = sheet.locator('.menu-product-card').filter(has=page.locator('.menu-product-title', has_text='Caffè Americano')).filter(has_not=page.locator('.menu-product-title', has_text='Iced'))
+            await expect(sizes.locator('.menu-product-toggle')).to_have_attribute('aria-expanded', 'false')
+            await sizes.locator('.menu-product-toggle').click()
             await sheet.locator('.add-meal-select').click()
             await sizes.get_by_role('button', name='Select Caffè Americano · Tall', exact=True).click()
             await sizes.get_by_role('button', name='Select Caffè Americano · Grande', exact=True).click()

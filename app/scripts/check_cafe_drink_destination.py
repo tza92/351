@@ -32,6 +32,8 @@ async def main():
                     await sheet.locator('.add-meal-location').click()
                     await sheet.locator(f'[data-location="{venue}"]').click()
                     await sheet.locator('#menu-search').fill(name.split(' · ')[0])
+                    if venue == 'Starbucks':
+                        await sheet.get_by_role('button', name='Caffè Americano options', exact=True).click()
                     button = sheet.get_by_role('button', name=f'Add {name}', exact=True)
                     await expect(button).to_have_attribute('aria-pressed', 'false')
                     if destination in ('Lunch', 'Drink'):
@@ -62,6 +64,8 @@ async def main():
                 await sheet.locator('.add-meal-location').click()
                 await sheet.locator(f'[data-location="{venue}"]').click()
                 await sheet.locator('#menu-search').fill(name.split(' · ')[0])
+                if venue == 'Starbucks':
+                    await sheet.get_by_role('button', name='Caffè Americano options', exact=True).click()
                 await expect(sheet.get_by_role('button', name=f'Remove {name}, 1 serving added', exact=True)).to_have_attribute('aria-pressed', 'true')
                 await sheet.locator('.add-meal-close').click()
                 await page.locator('.add-tray-close').click()
@@ -71,6 +75,8 @@ async def main():
                 await page.locator(f'[data-menu-location="{venue}"]').click()
                 regular_name = 'Caffè Americano · Grande' if venue == 'Starbucks' else 'Vanilla Iced Latte'
                 await page.locator('#menu-search').fill(regular_name.split(' · ')[0])
+                if venue == 'Starbucks':
+                    await page.get_by_role('button', name='Caffè Americano options', exact=True).click()
                 await page.evaluate('pickedCafeDrinks = []')
                 await page.get_by_role('button', name=f'Add {regular_name}', exact=True).click()
                 picked = await page.evaluate('pickedCafeDrinks')

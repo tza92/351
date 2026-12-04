@@ -34,6 +34,7 @@ async def main():
 
                 await search.fill('Caffè Americano')
                 coffee = product('Caffè Americano')
+                await coffee.locator('.menu-product-toggle').click()
                 await expect(coffee.locator('.food-name')).to_have_text([
                     'Short', 'Tall', 'Grande', 'Venti', 'Sugar', 'Milk', 'Cream',
                     'Almond milk', 'Oat milk', 'Soy milk', 'Coconut milk'])
@@ -42,9 +43,10 @@ async def main():
                 await expect(coffee.locator('summary')).to_have_count(0)
                 sugar = addin(coffee, 'Sugar')
                 await sugar.locator('.food-info').click()
-                await expect(page.locator('.nutrition-content')).to_contain_text('Nutrition unavailable for this add-in portion')
-                await expect(page.locator('.nutrition-content')).not_to_contain_text('undefined')
-                await page.locator('.nutrition-close').click()
+                nutrition = page.locator('#nutrition-dialog')
+                await expect(nutrition.locator('.nutrition-content')).to_contain_text('Nutrition unavailable for this add-in portion')
+                await expect(nutrition.locator('.nutrition-content')).not_to_contain_text('undefined')
+                await nutrition.locator('.nutrition-close').click()
                 await search.fill('almond milk')
                 await expect(sheet.locator('.menu-product-card')).to_have_count(11)
                 await expect(sheet.locator('.menu-food--size')).to_have_count(0)
@@ -62,11 +64,13 @@ async def main():
                 await expect(addin(coffee, 'Sugar').locator('.food-serving')).to_have_text('1 tsp')
                 await addin(coffee, 'Sugar').locator('.food-add').click()
                 await addin(coffee, 'Almond milk').locator('.food-add').click()
-                await addin(product('Iced Caffè Americano'), 'Almond milk').locator('.food-add').click()
+                iced_coffee = product('Iced Caffè Americano')
+                await iced_coffee.locator('.menu-product-toggle').click()
+                await addin(iced_coffee, 'Almond milk').locator('.food-add').click()
                 await expect(sheet.locator('.add-meal-selected-count')).to_have_text('4 New Selected')
                 await sheet.locator('.add-meal-selection-done').click()
                 await expect(page.locator('.add-tray-items .add-tray-item')).to_have_count(4)
-                await expect(page.locator('.add-tray-items img')).to_have_count(1)
+                await expect(page.locator('.add-tray-items img')).to_have_count(4)
                 await page.locator('.add-tray-save').click()
                 saved = await page.evaluate('nutritionTrack.getEntries(document.querySelector(".app").dataset.selectedDate)')
                 assert len(saved) == 4, saved

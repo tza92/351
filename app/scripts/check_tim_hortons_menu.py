@@ -74,7 +74,6 @@ async def main():
             await expect(page.locator('#portion-unit-value')).to_have_text('Medium')
             await page.locator('#quantity-input').fill('2')
             await page.locator('.portion-save').click()
-            await rows.locator('.food-add').click()
             await expect(page.locator('#add-tray')).to_be_visible()
             await expect(page.locator('.add-tray-items img').first).to_be_visible()
             await page.locator('.add-tray-save').click()

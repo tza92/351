@@ -25,7 +25,8 @@
   const weekRange = document.querySelector('.week-label-range');
   // Keep the prototype's Wednesday and completed Tuesday consistent.
   const today = new Date(2026, 10, 18, 12);
-  const menuWeekEnd = addDays(startOfWeek(today), 6);
+  const menuEndDate = fromKey('2026-12-27');
+  const menuEndMonth = new Date(menuEndDate.getFullYear(), menuEndDate.getMonth(), 1, 12);
   const completed = new Set(['2026-11-17']);
   let selected = new Date(today);
   let pendingDate = new Date(selected);
@@ -106,8 +107,8 @@
     document.querySelector('.calendar-today').disabled = key(pendingDate) === key(today)
       && month.getFullYear() === today.getFullYear() && month.getMonth() === today.getMonth();
     const menuCalendar = activeTrigger === menuTrigger;
-    if (menuCalendar && focusDate > menuWeekEnd) focusDate = menuWeekEnd;
-    next.disabled = menuCalendar && month >= new Date(today.getFullYear(), today.getMonth(), 1, 12);
+    if (menuCalendar && focusDate > menuEndDate) focusDate = menuEndDate;
+    next.disabled = menuCalendar && month >= menuEndMonth;
     grid.getAnimations().forEach((animation) => animation.cancel());
     monthHeading.textContent = monthName.format(month);
     const first = startOfWeek(month);
@@ -144,8 +145,8 @@
         if (key(date) === key(today)) button.setAttribute('aria-current', 'date');
         button.classList.toggle('is-selected', key(date) === key(pendingDate));
         button.classList.toggle('is-future', !menuCalendar && date > today);
-        button.classList.toggle('is-outside-menu-week', menuCalendar && date > menuWeekEnd);
-        button.disabled = menuCalendar && date > menuWeekEnd;
+        button.disabled = menuCalendar && date > menuEndDate;
+        button.classList.toggle('is-outside-menu-week', button.disabled);
         button.classList.toggle('is-outside-month', date.getMonth() !== month.getMonth());
         cell.append(button);
         row.append(cell);
@@ -173,7 +174,7 @@
   }
 
   function selectDate(date, restoreFocus = true) {
-    if (!dropdown.hidden && activeTrigger === menuTrigger && date > menuWeekEnd) return;
+    if (!dropdown.hidden && activeTrigger === menuTrigger && date > menuEndDate) return;
     selected = date;
     month = new Date(date.getFullYear(), date.getMonth(), 1, 12);
     renderWeek();
@@ -200,7 +201,7 @@
       : button === menuTrigger ? document.querySelector('.menu-date-picker')
       : button === trackTrigger ? document.querySelector('.track-date-picker') : homeCalendarHost;
     host.append(dropdown);
-    const calendarDate = button === menuTrigger && selected > menuWeekEnd ? menuWeekEnd : selected;
+    const calendarDate = button === menuTrigger && selected > menuEndDate ? menuEndDate : selected;
     pendingDate = new Date(calendarDate);
     month = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), 1, 12);
     renderCalendar();
@@ -494,7 +495,7 @@
       target = new Date(date.getFullYear(), date.getMonth() + direction, Math.min(date.getDate(), lastDay), 12);
     } else return;
     event.preventDefault();
-    if (activeTrigger === menuTrigger && target > menuWeekEnd) target = menuWeekEnd;
+    if (activeTrigger === menuTrigger && target > menuEndDate) target = menuEndDate;
     const oldMonth = month.getFullYear() * 12 + month.getMonth();
     month = new Date(target.getFullYear(), target.getMonth(), 1, 12);
     renderCalendar(target);

@@ -1,6 +1,7 @@
 (() => {
   const app = document.querySelector('.app');
   const content = document.querySelector('.track-content');
+  const homeMacros = document.querySelector('.dashboard .macros');
   const periodTabs = content.querySelector('.track-period');
   const note = document.querySelector('#track-note');
   const status = document.querySelector('.track-note-status');
@@ -11,29 +12,99 @@
   let closingNotes = false;
   const editDialog = document.querySelector('#track-edit-dialog');
   const quantity = document.querySelector('#track-edit-quantity');
+  const removeEditButton = editDialog.querySelector('.track-remove');
+  const trackQuantityMax = quantity.max;
+  const trackQuantityStep = quantity.step;
   const storageKey = 'nutrition-track-v1';
-  const highlightedNutrients = [
-    ['Fiber', 'Dietary Fiber (g)', 'g'],
-    ['Iron', 'Iron (mg)', 'mg'],
-    ['Calcium', 'Calcium (mg)', 'mg'],
+  const highlightedVitamins = [
+    ['Vitamin D', 'Vitamin D (mcg)', 'mcg'],
     ['Vitamin A', 'Vitamin A (RE)', 'RE'],
     ['Vitamin C', 'Vitamin C (mg)', 'mg'],
     ['Vitamin B12', 'Vitamin B12 (mcg)', 'mcg'],
-    ['Folate', 'Folate (mcg)', 'mcg'],
-    ['Potassium', 'Potassium (mg)', 'mg'],
+    ['Vitamin B1 (Thiamine)', 'Thiamine (mg)', 'mg'],
+    ['Vitamin B2 (Riboflavin)', 'Riboflavin (mg)', 'mg'],
+    ['Vitamin B3 (Niacin)', 'Niacin (mg)', 'mg'],
+    ['Vitamin B5', 'Pantothenic Acid (mg)', 'mg'],
+    ['Vitamin B6', 'Vitamin B6 (mg)', 'mg'],
+    ['Vitamin B7 (Biotin)', 'Biotin (mcg)', 'mcg'],
+    ['Vitamin B9 (Folate)', 'Folate (mcg DFE)', 'mcg DFE'],
+    ['Vitamin E', 'Vitamin E (mg)', 'mg'],
+    ['Vitamin K', 'Vitamin K (mcg)', 'mcg'],
   ];
   const highlightedMinerals = [
-    highlightedNutrients[1], highlightedNutrients[2], highlightedNutrients[7],
+    ['Calcium', 'Calcium (mg)', 'mg'],
+    ['Iron', 'Iron (mg)', 'mg'],
+    ['Potassium', 'Potassium (mg)', 'mg'],
     ['Sodium', 'Sodium (mg)', 'mg'],
+    ['Magnesium', 'Magnesium (mg)', 'mg'],
+    ['Phosphorus', 'Phosphorus (mg)', 'mg'],
+    ['Zinc', 'Zinc (mg)', 'mg'],
+    ['Copper', 'Copper (mg)', 'mg'],
+    ['Manganese', 'Manganese (mg)', 'mg'],
+    ['Selenium', 'Selenium (mcg)', 'mcg'],
+    ['Iodine', 'Iodine (mcg)', 'mcg'],
   ];
-  const trackedNutrients = [...highlightedNutrients, highlightedMinerals[3]];
-  // Health Canada daily values (ages 4+), not personalized intake targets.
+  const micronutrientDefinitions = [...highlightedVitamins, ...highlightedMinerals];
+  const macroTotalKeys = ['Total Carbohydrates (g)', 'Total Fat (g)', 'Protein (g)'];
+  const macroDetailKeys = [
+    ...macroTotalKeys, 'Saturated Fat + Trans Fat (g)',
+    'Sugar (g)', 'Added Sugars (g)', 'Monounsaturated Fat (g)', 'Polyunsaturated Fat (g)', 'Unsaturated Fat (g)',
+    'Saturated Fat (g)', 'Trans Fat (g)', 'Plant Protein (g)',
+    'Unprocessed Animal Protein (g)', 'Processed Meat Protein (g)',
+  ];
+  const sweeteners = new Set(['honey', 'maple syrup', 'pure maple syrup', 'sugar', 'table sugar', 'brown sugar', 'corn syrup', 'powdered sugar']);
+  const breakfastSweetFoods = new Set([
+    'raspberry danish', 'blueberry danish', 'cherry danish', 'lemon danish', 'mini chocolate danish',
+    'apple streusel danish', 'cinnamon bun cherry danish', 'blueberry muffin bread', 'blueberry muffins',
+    'apple cinnamon muffin', 'basic whole wheat muffin', 'chocolate chunk muffin', 'banana muffins',
+    'carrot muffins', 'pancakes', 'chocolate chip pancakes', 'waffles',
+  ]);
+  const breakfastFlavouredYogurts = new Set(['vanilla yogurt', 'strawberry yogurt']);
+  // Prototype baseline for natural sugar in yogurt: USDA SR Legacy NDB 01116, grams per 100 g.
+  const plainYogurtSugarPer100Grams = 4.66;
+  const breakfastPlainPlants = ['mushrooms', 'red bell peppers', 'red onions', 'spinach', 'parsley', 'tomatoes',
+    'banana', 'red delicious apple', 'orange', 'honeydew melon', 'cantaloupe', 'pineapple', 'watermelon', 'sunflower seeds',
+    'potatoes', 'green onions', 'paprika', 'black pepper', 'thyme', 'rosemary'];
+  const sugarFreeIngredients = new Set(['water', 'ice', 'salt', 'canola oil', 'olive oil', 'vegetable oil']);
+  const unsweetenedIngredients = new Set([
+    ...breakfastPlainPlants, 'egg', '2% milk', 'skim milk',
+  ]);
+  const mainMealUnsweetenedIngredients = new Set([
+    'bean sprouts', 'beets', 'broccoli', 'cabbage', 'canned chickpeas', 'carrots', 'cauliflower',
+    'chili powder', 'chopped lettuce', 'cilantro', 'corn', 'cucumber', 'dill', 'garlic',
+    'ginger root', 'green bell peppers', 'hard boiled egg', 'jalapeno', 'leaf lettuce',
+    'lime juice', 'no salt added', 'red wine vinegar', 'split peas', 'sweet potatoes',
+    'yellow onions', 'yukon gold potatoes',
+  ]);
+  const proteinFreeIngredients = new Set([...sugarFreeIngredients, ...sweeteners]);
+  const proteinSources = {
+    'Plant Protein (g)': new Set([
+      ...breakfastPlainPlants, 'all purpose flour', 'blueberries', 'cranberries', 'oatmeal',
+      'raisins', 'soy milk', 'tofu', 'vegan sausage patty',
+      'avocado', 'broccoli', 'carrots', 'cilantro', 'corn', 'garlic', 'ginger', 'ginger root',
+      'lemon juice', 'lime juice', 'mint', 'onions', 'red peppers', 'sesame seeds',
+      'long grain white rice', 'wheat bulgur', 'pre-fried tofu cubes', 'vegetable blend',
+      'soy sauce', 'gf soy sauce', 'cornstarch', 'seasoned rice vinegar', 'sesame oil',
+    ]),
+    'Unprocessed Animal Protein (g)': new Set(['egg', 'liquid egg white', 'chicken breast', '2% milk', 'skim milk']),
+    'Processed Meat Protein (g)': new Set([
+      'smoked ham', 'bacon', 'applewood smoked bacon', 'turkey bacon', 'peameal bacon', 'bologna',
+      'turkey sausage', 'beef breakfast sausage', 'pork sausage', 'maple pork sausage',
+    ]),
+  };
+  // Health Canada nutrition labelling references.
   // Source: https://www.canada.ca/en/health-canada/services/technical-documents-labelling-requirements/table-daily-values/nutrition-labelling.html
-  // Vitamin A is supplied as RE; do not compare it directly with a RAE reference.
+  // Vitamin A uses the earlier reference expressed in RE, matching the source data.
+  // https://www.canada.ca/en/health-canada/services/nutrients/vitamin-a.html
   const dailyReferences = {
     'Dietary Fiber (g)': 28, 'Iron (mg)': 18, 'Calcium (mg)': 1300,
-    'Vitamin C (mg)': 90, 'Vitamin B12 (mcg)': 2.4,
-    'Folate (mcg)': 400, 'Potassium (mg)': 3400, 'Sodium (mg)': 2300,
+    'Vitamin D (mcg)': 20, 'Vitamin A (RE)': 1000, 'Vitamin C (mg)': 90, 'Vitamin B12 (mcg)': 2.4,
+    'Thiamine (mg)': 1.2, 'Riboflavin (mg)': 1.3, 'Niacin (mg)': 16,
+    'Pantothenic Acid (mg)': 5, 'Vitamin B6 (mg)': 1.7, 'Biotin (mcg)': 30,
+    'Folate (mcg DFE)': 400, 'Vitamin E (mg)': 15, 'Vitamin K (mcg)': 120,
+    'Potassium (mg)': 3400, 'Sodium (mg)': 2300,
+    'Magnesium (mg)': 420, 'Phosphorus (mg)': 1250,
+    'Zinc (mg)': 11, 'Copper (mg)': 0.9, 'Manganese (mg)': 2.3, 'Selenium (mcg)': 55, 'Iodine (mcg)': 150,
   };
   const dateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   const parseDate = (value) => new Date(`${value}T12:00:00`);
@@ -47,6 +118,7 @@
   let summarySlideAnimations = [];
   let summaryIndicatorAnimation;
   let editing;
+  let onQuantitySave;
   let editTrigger;
   let pendingLogKind = null;
   const expandedGroups = new Map();
@@ -252,6 +324,7 @@
     getPendingKind: () => pendingLogKind,
     getQuantity: (date, key) => dayLog(date).entries.find((entry) => entry.key === key)?.quantity || 0,
     getEntries: (date) => structuredClone(dayLog(date).entries),
+    openQuantityEditor,
   };
 
   function reportDates() {
@@ -272,24 +345,356 @@
     return Number.isFinite(value) ? value : null;
   }
 
-  function renderHighlights(entries, definitions, days = 1) {
+  function vitaminDMicrograms(food) {
+    const micrograms = nutrientValue(food, 'Vitamin D (mcg)');
+    if (micrograms !== null) return micrograms;
+    const internationalUnits = nutrientValue(food, 'Vitamin D (IU)');
+    return internationalUnits === null ? null : internationalUnits / 40;
+  }
+
+  const gramsPerMassUnit = { g: 1, kg: 1000, oz: 28.3495, lb: 453.592, ounce: 28.3495 };
+  const millilitresPerVolumeUnit = { mL: 1, L: 1000, tsp: 5, tbsp: 15, cup: 240 };
+
+  function portionGrams(portion, reference) {
+    const match = portion?.match(/^(?:(\d+(?:\.\d+)?)\s+)?(\S+)$/);
+    if (!match) return;
+    const [, amount = '1', unit] = match;
+    const gramsPerUnit = gramsPerMassUnit[unit] ?? reference?.gramsPerUnit?.[unit] ??
+      (millilitresPerVolumeUnit[unit] * reference?.gramsPerCup / 240);
+    return Number(amount) * gramsPerUnit;
+  }
+
+  function micronutrientsFor(food, portion = food.nutrition?.portion) {
+    const facts = food.nutrition;
+    const reference = window.diningMicronutrientReferences.get(facts?.name);
+    const matched = food.diningCommonsMeal && reference && reference.ingredient === facts?.ingredients
+      ? reference : undefined;
+    if (portion === 'serving') portion = facts?.portion;
+    const grams = portionGrams(portion, matched);
+    const reportedGrams = portionGrams(facts?.portion, matched);
+    const scale = portion === facts?.portion ? 1 : grams / reportedGrams;
+    const nutrients = Object.fromEntries(micronutrientDefinitions.map(([, key]) => {
+      const amount = key === 'Vitamin D (mcg)' ? vitaminDMicrograms(food) : nutrientValue(food, key);
+      return [key, amount !== null && Number.isFinite(scale) ? amount * scale : null];
+    }));
+    const estimates = matched && grams > 0 ? Object.fromEntries(Object.entries(matched.per100Grams)
+      .filter(([key]) => nutrients[key] === null)
+      .map(([key, amount]) => [key, amount * grams / 100])) : {};
+    return { nutrients, micronutrientEstimates: estimates };
+  }
+
+  function deriveSugarAndFat(food, values) {
+    const meal = food.diningCommonsMeal;
+    if (!['Breakfast', 'Lunch', 'Dinner'].includes(meal)) return {};
+    const breakfast = meal === 'Breakfast';
+
+    const derived = {};
+    const fat = nutrientValue(food, 'Total Fat (g)');
+    const saturated = values['Saturated Fat (g)'];
+    const trans = values['Trans Fat (g)'];
+    // Estimate the remainder only when total, saturated, and trans fat were each reported.
+    if (values['Unsaturated Fat (g)'] === null &&
+        (values['Monounsaturated Fat (g)'] === null || values['Polyunsaturated Fat (g)'] === null) &&
+        [fat, saturated, trans].every((value) => Number.isFinite(value) && value >= 0) &&
+        fat >= saturated + trans) {
+      derived['Unsaturated Fat (g)'] = fat - saturated - trans;
+    }
+
+    const ingredient = food.nutrition?.ingredients?.trim().toLowerCase();
+    const ingredients = ingredient?.split(',').map((part) => part.trim()) || [];
+    const sugar = values['Sugar (g)'];
+    if (values['Added Sugars (g)'] === null && Number.isFinite(sugar) && sugar >= 0) {
+      const sugarSources = ingredients.filter((part) => part && !sugarFreeIngredients.has(part));
+      const foodName = food.nutrition?.name?.trim().toLowerCase();
+      // Reviewed sweet baked goods use total sugar as a rough added-sugar estimate for the prototype.
+      if ((sugarSources.length && sugarSources.every((part) => sweeteners.has(part))) ||
+          (breakfast && breakfastSweetFoods.has(foodName))) {
+        derived['Added Sugars (g)'] = sugar;
+      } else if (sugar === 0 || (sugarSources.length && sugarSources.every((part) =>
+        unsweetenedIngredients.has(part) || (!breakfast && mainMealUnsweetenedIngredients.has(part))))) {
+        derived['Added Sugars (g)'] = 0;
+      } else if (breakfast && breakfastFlavouredYogurts.has(foodName)) {
+        const portion = food.nutrition.portion?.match(/^(\d+(?:\.\d+)?)\s*g$/i);
+        if (portion) {
+          const naturalSugar = Number(portion[1]) * plainYogurtSugarPer100Grams / 100;
+          derived['Added Sugars (g)'] = Math.max(0, sugar - naturalSugar);
+        }
+      } else if (breakfast && food.nutrition?.name === 'Waffles with Maple Syrup' && food.nutrition.portion === '2 each' &&
+          ingredient === 'belgian waffle, maple syrup') {
+        // Compare the two-waffle recipe with two plain Belgian waffles. The records agree on
+        // fat and protein. The sugar difference is attributed to syrup before the remaining sugar is split.
+        const plainWaffle = { nutrition: window.nutritionFacts.records['6e839aa0f081983a'] };
+        const plainSugar = nutrientValue(plainWaffle, 'Sugar (g)');
+        const matchesBase = ['Total Fat (g)', 'Protein (g)'].every((key) => {
+          const amount = nutrientValue(plainWaffle, key);
+          return amount !== null && nutrientValue(food, key) === 2 * amount;
+        });
+        if (matchesBase && plainSugar !== null && sugar >= 2 * plainSugar) {
+          derived['Sugar from Syrup (g)'] = sugar - 2 * plainSugar;
+        }
+      }
+    }
+    return derived;
+  }
+
+  function deriveMacroDetails(food, values) {
+    const derived = deriveSugarAndFat(food, values);
+    const protein = nutrientValue(food, 'Protein (g)');
+    if (protein === null || protein < 0) return derived;
+
+    const keys = Object.keys(proteinSources);
+    const ingredients = food.nutrition?.ingredients?.toLowerCase().split(',')
+      .map((part) => part.trim()).filter((part) => part && !proteinFreeIngredients.has(part)) || [];
+    // A vegan menu label covers the entire dish. For unlabeled dishes, every potential
+    // protein source must be identifiable before we attribute the total.
+    const source = food.diets?.includes('vegan') ? 'Plant Protein (g)'
+      : ingredients.length && keys.find((key) => ingredients.every((part) => proteinSources[key].has(part)));
+    if (protein > 0 && !source) return derived;
+    const amount = (key) => key === source ? protein : 0;
+    if (keys.some((key) => values[key] !== null && values[key] !== amount(key))) return derived;
+    for (const key of keys) {
+      if (values[key] === null) derived[key] = amount(key);
+    }
+    return derived;
+  }
+
+  function readMacroDetails(food) {
+    return Object.fromEntries(macroDetailKeys.map((name) => {
+      if (name === 'Sugar (g)') return [name, nutrientValue(food, name) ?? nutrientValue(food, 'Sugars (g)')];
+      // The report uses a trailing plus for some combined values. Keep those out of exact sums.
+      if (name === 'Saturated Fat + Trans Fat (g)') {
+        const raw = food.nutrition?.nutrients?.find((row) => row[0] === name)?.[1];
+        if (String(raw).trim().endsWith('+')) return [name, null];
+      }
+      return [name, nutrientValue(food, name)];
+    }));
+  }
+
+  function matchingDiningFood(entry) {
+    const { meal } = entry;
+    if (!Object.hasOwn(window.nutritionMenus, meal) ||
+        typeof entry.key !== 'string' || !entry.key.startsWith(`${meal}:`) || !entry.key.endsWith(':each')) {
+      return;
+    }
+
+    // Recalculate older logs only when their original menu portion can be verified.
+    const station = entry.key.split(':')[1];
+    const { menu } = window.resolveNutritionMenu(meal, entry.date);
+    if (!menu) return;
+    const candidates = station === 'drink-station' ? window.nutritionDrinkStation?.entries : menu.stations[station];
+    const catalog = window.nutritionMenus[meal].catalog;
+    const matches = (candidates || []).flatMap((item) => {
+      const sourceName = catalog[item.food]?.sourceName;
+      if (!sourceName || entry.key !== [meal, station, sourceName, item.serving, 'each'].join(':')) return [];
+      const sourceDate = menu.stationSourceDates?.[station] || menu.sourceDate || entry.date;
+      const lookup = JSON.stringify([sourceDate, meal, station, item.food, item.serving]);
+      const id = item.nutritionId || window.nutritionFacts.bindings[lookup];
+      return id ? [{ id, diets: item.diets }] : [];
+    });
+    const id = matches[0]?.id;
+    if (!id || matches.some((match) => match.id !== id)) return;
+    const nutrition = window.nutritionFacts.records[id];
+    const diets = matches.every((match) => match.diets?.includes('vegan')) ? ['vegan'] : [];
+    const food = { nutrition, diningCommonsMeal: meal, diets };
+    if (nutrition && Number(nutrition.calories) === entry.calories &&
+        macroTotalKeys.every((key, index) => nutrient(food, key) === entry.macros?.[index])) return food;
+  }
+
+  function recoverMacroDetails(entry, estimatedKeys) {
+    if (entry.key === 'sample-avocado') {
+      return { 'Plant Protein (g)': entry.macros[2], 'Unprocessed Animal Protein (g)': 0, 'Processed Meat Protein (g)': 0, ...entry.nutrients };
+    }
+    if (Object.hasOwn(entry.nutrients || {}, macroTotalKeys[0])) return entry.nutrients;
+    const food = matchingDiningFood(entry);
+    if (!food) return entry.nutrients;
+    const details = readMacroDetails(food);
+    for (const name of macroDetailKeys) {
+      if (Number.isFinite(entry.nutrients?.[name])) details[name] = entry.nutrients[name];
+    }
+    const derived = deriveMacroDetails(food, details);
+    Object.keys(derived).forEach((key) => estimatedKeys.add(key));
+    return { ...entry.nutrients, ...details, ...derived };
+  }
+
+  function recoverMicronutrients(entry) {
+    if (entry.micronutrientEstimates) return entry;
+    if (entry.key === 'sample-avocado') {
+      const food = { diningCommonsMeal: 'Breakfast',
+        nutrition: { name: 'Avocado', ingredients: 'Avocado', portion: '1 avocado' } };
+      return { ...entry, ...micronutrientsFor(food) };
+    }
+    const food = matchingDiningFood(entry);
+    if (!food) return entry;
+    const { nutrients, micronutrientEstimates } = micronutrientsFor(food);
+    for (const [key, value] of Object.entries(entry.nutrients || {})) {
+      if (Number.isFinite(value)) nutrients[key] = value;
+    }
+    return { ...entry, nutrients, micronutrientEstimates };
+  }
+
+  function renderMacroDetails(entries, days) {
+    const foods = entries.map((entry) => {
+      const estimated = new Set(entry.estimatedMacroDetails);
+      const nutrients = recoverMacroDetails(entry, estimated) || {};
+      const [carbs, fat, protein] = macroTotalKeys.map((key, index) =>
+        Object.hasOwn(nutrients, key) ? nutrients[key] : entry.macros[index]);
+      const fibre = entry.fibre;
+      const sugar = nutrients['Sugar (g)'];
+      const reportedAddedSugar = nutrients['Added Sugars (g)'];
+      const syrupSugar = nutrients['Sugar from Syrup (g)'] ?? 0;
+      // When the split is unknown, count any known syrup first and divide the remaining
+      // sugar equally. This fallback applies only to the report, keeping the food record intact.
+      const addedSugar = reportedAddedSugar ?? (Number.isFinite(sugar) && sugar >= syrupSugar
+        ? syrupSugar + (sugar - syrupSugar) / 2 : null);
+      // Calculate natural sugar per food so the inputs always cover the same portion.
+      const naturalSugar = Number.isFinite(sugar) && Number.isFinite(addedSugar) && addedSugar <= sugar
+        ? sugar - addedSugar : null;
+      const mono = nutrients['Monounsaturated Fat (g)'];
+      const poly = nutrients['Polyunsaturated Fat (g)'];
+      const unsaturatedFat = nutrients['Unsaturated Fat (g)'] ??
+        (Number.isFinite(mono) && Number.isFinite(poly) ? mono + poly : null);
+      const saturated = nutrients['Saturated Fat (g)'];
+      const trans = nutrients['Trans Fat (g)'];
+      const combined = nutrients['Saturated Fat + Trans Fat (g)'];
+      const combinedFat = Number.isFinite(combined) && Number.isFinite(fat) && combined <= fat && saturated == null && trans == null
+        ? combined : null;
+      const otherCarbs = [carbs, fibre, sugar].every(Number.isFinite) && fibre + sugar <= carbs
+        ? carbs - fibre - sugar : null;
+      if (reportedAddedSugar == null && addedSugar !== null) estimated.add('Added Sugars (g)');
+      if (estimated.has('Added Sugars (g)') || estimated.has('Sugar from Syrup (g)')) {
+        estimated.add('Natural Sugar (g)');
+      }
+      return { quantity: entry.quantity, estimated, nutrients: {
+        ...nutrients, 'Natural Sugar (g)': naturalSugar, 'Added Sugars (g)': addedSugar,
+        'Unsaturated Fat (g)': unsaturatedFat, 'Saturated Fat + Trans Fat (g)': combinedFat,
+        'Total Carbohydrates (g)': carbs, 'Total Fat (g)': fat, 'Protein (g)': protein,
+        'Dietary Fiber (g)': fibre, 'Other Carbohydrates (g)': otherCarbs,
+      } };
+    });
+    function amount(key) {
+      let subtotal = 0;
+      let incomplete = false;
+      let estimated = false;
+      let available = foods.length === 0;
+      for (const { quantity, nutrients, estimated: estimatedKeys } of foods) {
+        const value = nutrients[key];
+        if (Number.isFinite(value)) {
+          subtotal += value * quantity;
+          available = true;
+          estimated ||= estimatedKeys.has(key);
+        } else {
+          incomplete = true;
+          if (key === 'Added Sugars (g)' && Number.isFinite(nutrients['Sugar from Syrup (g)'])) {
+            subtotal += nutrients['Sugar from Syrup (g)'] * quantity;
+            available = true;
+            estimated = true;
+          }
+        }
+      }
+      return { subtotal, incomplete, estimated, available };
+    }
+    function grams({ subtotal, incomplete, estimated, available = true }) {
+      if (!available) return 'Data Unavailable';
+      const qualifier = [estimated && 'estimated', incomplete && 'partial'].filter(Boolean).join(', ');
+      return `${number(subtotal)} g${qualifier ? ` (${qualifier})` : ''}`;
+    }
+    function legendRow(label, colour, value) {
+      return `<div class="track-macro-tone-${colour}"><dt>${label}</dt><dd>${value}</dd></div>`;
+    }
+    function composition(label, totalKey, parts) {
+      const total = amount(totalKey);
+      const rows = parts.map(([name, key, colour, optional]) => ({ name, colour, optional, ...amount(key) }));
+      const partsTotal = rows.reduce((sum, row) => sum + row.subtotal, 0);
+      const remainder = total.subtotal - partsTotal;
+      const barTotal = Math.max(total.subtotal, partsTotal);
+      // Hide the chart when source values cannot be reconciled with its total.
+      const segments = !total.incomplete && barTotal > 0 && remainder > -0.05
+        ? rows.filter((row) => row.subtotal > 0).map(({ colour, subtotal }) =>
+          `<span class="track-macro-tone-${colour}" style="width: ${subtotal / barTotal * 100}%"></span>`).join('')
+        : '';
+      return `
+        <div class="track-macro-composition">
+          <div class="track-macro-detail-line">
+            <h4>${label}</h4>
+            <span class="track-macro-composition-total">${grams(total)}</span>
+          </div>
+          ${segments ? `<div class="track-macro-bar" aria-hidden="true">${segments}</div>` : ''}
+          <dl class="track-macro-detail-parts">
+            ${rows.filter((row) => !row.optional || row.subtotal > 0)
+              .map((row) => legendRow(row.name, row.colour, grams(row))).join('')}
+          </dl>
+        </div>`;
+    }
+    const fibreGoal = 38 * days;
+    const fibre = amount('Dietary Fiber (g)');
+    const fibreProgress = Math.max(0, Math.min(100, fibre.subtotal / fibreGoal * 100));
+    return `
+      <div class="track-macro-breakdown">
+        <section class="track-macro-detail">
+          <h3>Carbohydrates</h3>
+          ${composition('Total carbohydrates', 'Total Carbohydrates (g)', [
+            ['Fibre', 'Dietary Fiber (g)', 'preferred'],
+            ['Sugars', 'Sugar (g)', 'moderate'],
+            ['Other carbohydrates', 'Other Carbohydrates (g)', 'related'],
+          ])}
+          <div class="track-macro-fibre">
+            <dl class="track-macro-detail-line"><dt>Fibre goal</dt><dd>${grams(fibre)} / ${number(fibreGoal)} g</dd></dl>
+            <div class="track-macro-bar" aria-hidden="true">
+              <span class="track-macro-tone-preferred" style="width: ${fibreProgress}%"></span>
+            </div>
+          </div>
+          ${composition('Total sugars', 'Sugar (g)', [
+            ['Naturally occurring', 'Natural Sugar (g)', 'preferred'],
+            ['Added sugars', 'Added Sugars (g)', 'moderate'],
+          ])}
+        </section>
+        <section class="track-macro-detail">
+          <h3>Fats</h3>
+          ${composition('Total fat', 'Total Fat (g)', [
+            ['Unsaturated fat', 'Unsaturated Fat (g)', 'preferred'],
+            ['Saturated fat', 'Saturated Fat (g)', 'moderate'],
+            ['Trans fat', 'Trans Fat (g)', 'limit'],
+            ['Saturated + trans fat', 'Saturated Fat + Trans Fat (g)', 'moderate', true],
+          ])}
+        </section>
+        <section class="track-macro-detail">
+          <h3>Proteins</h3>
+          ${composition('Protein sources', 'Protein (g)', [
+            ['Plant protein', 'Plant Protein (g)', 'preferred'],
+            ['Unprocessed animal protein', 'Unprocessed Animal Protein (g)', 'related'],
+            ['Processed meat protein', 'Processed Meat Protein (g)', 'limit'],
+          ])}
+        </section>
+      </div>`;
+  }
+
+  function renderHighlights(entries, definitions, days) {
     return definitions.map(([label, key, unit]) => {
       let total = 0;
-      let missing = false;
+      let known = 0;
       entries.forEach((entry) => {
-        const value = key === 'Dietary Fiber (g)' ? entry.fibre : entry.nutrients?.[key];
-        if (!Number.isFinite(value)) missing = true;
-        else total += value * entry.quantity;
+        const reported = entry.nutrients?.[key];
+        const value = Number.isFinite(reported) ? reported : entry.micronutrientEstimates?.[key];
+        if (Number.isFinite(value)) {
+          total += value * entry.quantity;
+          known++;
+        }
       });
+      const missing = known < entries.length;
+      const available = known > 0;
       const goal = dailyReferences[key] * days;
       const hasGoal = Number.isFinite(goal);
       const sodium = key === 'Sodium (mg)';
       const progress = Math.max(0, Math.min(100, total / goal * 100));
-      const value = missing ? '\u2014' : `${number(total)} ${unit}`;
-      const amount = !missing && hasGoal ? `${number(total)} / ${number(goal)} ${unit}` : value;
-      const bar = !missing && hasGoal
+      const unavailable = entries.length ? 'Data unavailable' : '\u2014';
+      const displayTotal = total > 0 && total < 0.1
+        ? total.toLocaleString('en-US', { maximumSignificantDigits: 2 }) : number(total);
+      const amount = available
+        ? `${displayTotal}${!missing && hasGoal ? ` / ${number(goal)}` : ''} ${unit}`
+        : unavailable;
+      const bar = available && hasGoal
         ? `<div class="track-highlight-bar${sodium && total > goal ? ' is-over' : ''}" style="--progress: ${progress}%" role="progressbar" aria-label="${label}${sodium ? ' limit' : ''}" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(goal, Math.max(0, total))}" aria-valuetext="${amount}"><span></span></div>`
-        : '<div class="track-highlight-bar is-unavailable" aria-hidden="true"></div>';
+        : available ? '' : '<div class="track-highlight-bar is-unavailable" aria-hidden="true"></div>';
       return `<div class="track-highlight"><div class="track-highlight-heading"><span>${label}</span><strong>${amount}</strong></div>${bar}</div>`;
     }).join('');
   }
@@ -450,15 +855,7 @@
         amount.className = 'food-quantity-value';
         amount.textContent = number(entry.quantity);
         button.prepend(amount);
-        button.addEventListener('click', () => {
-          editing = entry;
-          editTrigger = button;
-          document.querySelector('#track-edit-title').textContent = entry.name;
-          quantity.value = entry.quantity;
-          editDialog.showModal();
-          quantity.focus();
-          quantity.select();
-        });
+        button.addEventListener('click', () => openQuantityEditor(entry, button));
         const remove = document.createElement('button');
         remove.className = 'track-delete';
         remove.type = 'button';
@@ -486,7 +883,7 @@
         row.append(text, button, remove);
         if (entry.ingredientGroup) {
           const ingredientGroup = entry.ingredientGroup;
-          const key = JSON.stringify([entry.date, entry.meal, ingredientGroup.station || ingredientGroup.name]);
+          const key = JSON.stringify([entry.date, ingredientGroup.meal || entry.meal, ingredientGroup.station || ingredientGroup.name]);
           let ingredientItems = ingredientCards.get(key);
           if (!ingredientItems) {
             const card = document.createElement('section');
@@ -549,6 +946,18 @@
     };
   }
 
+  function macroRings(entries) {
+    const totals = [0, 0, 0];
+    for (const entry of entries) {
+      entry.macros.forEach((value, index) => { totals[index] += value * entry.quantity; });
+    }
+    return [['Carbs', 130], ['Fats', 72], ['Protein', 100]].map(([label, goal], index) => {
+      const value = number(totals[index]);
+      const progress = Math.min(100, totals[index] / goal * 100);
+      return `<div class="macro"><div class="macro-ring" style="--progress: ${progress}%" role="img" aria-label="${label}: ${value} of ${goal} grams"><span>${value}g<small>of ${goal}g</small></span></div><span>${label}</span></div>`;
+    }).join('');
+  }
+
   function render(animateIndicator = false) {
     summarySlideAnimations.forEach((animation) => animation.cancel());
     summarySlideAnimations = [];
@@ -559,43 +968,36 @@
     content.querySelector('.track-week-placeholder').hidden = !isWeek;
     periodTabs.querySelectorAll('[data-period]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.period === period)));
     syncPeriodIndicator();
+    const rings = macroRings(dayLog(selected).entries);
+    homeMacros.innerHTML = rings;
     if (isWeek) return;
     const dates = reportDates();
     const entries = dates.flatMap((date) => dayLog(date).entries.map((entry) => ({ ...entry, date })));
-    const total = entries.reduce((sum, entry) => {
-      entry.macros.forEach((value, index) => { sum.macros[index] += value * entry.quantity; });
-      sum.calories += entry.calories * entry.quantity;
-      sum.fibre = Number.isFinite(entry.fibre) ? sum.fibre + entry.fibre * entry.quantity : NaN;
-      return sum;
-    }, { macros: [0, 0, 0], calories: 0, fibre: 0 });
     const format = (date) => dateFormat.format(parseDate(date));
     document.querySelector('#track-report-date').textContent = period === 'day' ? `Report for ${format(selected)}` : `${format(dates[0])} – ${format(dates[6])}`;
     ['previous', 'next'].forEach((direction) => document.querySelector(`.track-${direction}`).setAttribute('aria-label', `${direction === 'previous' ? 'Previous' : 'Next'} ${period}`));
-    const goals = [130, 72, 100].map((value) => value * dates.length);
-    document.querySelector('.track-macros').innerHTML = ['Carbs', 'Fats', 'Protein'].map((label, index) => {
-      const value = number(total.macros[index]);
-      const goal = goals[index];
-      return `<div class="macro"><div class="macro-ring" style="--progress: ${Math.min(100, total.macros[index] / goal * 100)}%" role="img" aria-label="${label}: ${value} of ${goal} grams"><span>${value}g<small>of ${goal}g</small></span></div><span>${label}</span></div>`;
-    }).join('');
     document.querySelector('#track-macro-title').textContent = ['Your Macro Nutrients', 'Your Vitamins', 'Your Minerals'][summaryPage];
     const macros = document.querySelector('.track-macros');
+    macros.innerHTML = rings;
     macros.style.visibility = summaryPage === 0 ? 'visible' : 'hidden';
     macros.setAttribute('aria-hidden', String(summaryPage !== 0));
     macros.inert = summaryPage !== 0;
     const alternate = document.querySelector('.track-summary-alt');
     alternate.hidden = summaryPage === 0;
-    const definitions = summaryPage === 1 ? highlightedNutrients : highlightedMinerals;
-    alternate.innerHTML = summaryPage === 0 ? '' : renderHighlights(entries, definitions.slice(0, 4), dates.length);
+    const vitamins = summaryPage === 1;
+    const definitions = vitamins ? highlightedVitamins : highlightedMinerals;
+    const highlights = summaryPage === 0 ? [] : entries.map(recoverMicronutrients);
+    alternate.innerHTML = summaryPage === 0 ? '' : renderHighlights(highlights, definitions.slice(0, 4), dates.length);
     const details = document.querySelector('#track-nutrient-details');
     details.innerHTML = summaryPage === 0
-      ? `<div><span>Energy</span><strong>${number(total.calories)} kcal</strong></div><div><span>Fiber</span><strong>${number(total.fibre)}g</strong></div>`
-      : renderHighlights(entries, definitions.slice(4), dates.length);
+      ? renderMacroDetails(entries, dates.length)
+      : renderHighlights(highlights, definitions.slice(4), dates.length);
     details.hidden = !summaryExpanded;
     details.inert = !summaryExpanded;
     document.querySelector('.track-summary-pages').hidden = summaryExpanded;
     const more = document.querySelector('.track-more');
     more.setAttribute('aria-expanded', String(summaryExpanded));
-    more.querySelector('span').textContent = summaryExpanded ? 'Less' : 'More';
+    more.querySelector('span').textContent = summaryExpanded ? 'Less' : ['More', 'All vitamins', 'All minerals'][summaryPage];
     document.querySelector('.track-summary-previous').disabled = summaryPage === 0;
     document.querySelector('.track-summary-next').disabled = summaryPage === 2;
     document.querySelectorAll('.track-summary-pages span').forEach((dot, index) => dot.classList.toggle('is-active', index === summaryPage));
@@ -767,7 +1169,7 @@
     details.inert = !summaryExpanded;
     const more = document.querySelector('.track-more');
     more.setAttribute('aria-expanded', String(summaryExpanded));
-    more.querySelector('span').textContent = summaryExpanded ? 'Less' : 'More';
+    more.querySelector('span').textContent = summaryExpanded ? 'Less' : ['More', 'All vitamins', 'All minerals'][summaryPage];
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     elements.forEach((element, index) => {
       const visible = index === 0 ? summaryExpanded : !summaryExpanded;
@@ -872,6 +1274,15 @@
   document.addEventListener('nutrition:logchange', (event) => {
     const { date, key, food, quantity: amount, kind } = event.detail;
     const log = dayLog(date);
+    if (!food) {
+      const entry = log.entries.find((item) => item.key === key);
+      if (entry) {
+        entry.quantity = amount;
+        persist();
+        render();
+      }
+      return;
+    }
     const logKind = kind || pendingLogKind || (/smoothie|beverage|drink/i.test(food.category || '') ? 'drink' : food.meal === 'Snack' ? 'snack' : food.meal === 'Drink' ? 'drink' : 'meal');
     const wasEmpty = !log.entries.some((entry) => entryKind(entry) === logKind
       && (logKind !== 'meal' || entry.meal === food.meal));
@@ -880,17 +1291,38 @@
       expandedGroups.set(`${date}-${logKind}-${label}`, true);
     }
     log.entries = log.entries.filter((entry) => entry.key !== key);
-    if (amount > 0) log.entries.push({ key, name: food.name, image: food.image, meal: food.meal, category: food.category,
-      kind: logKind,
-      serving: food.serving, quantity: amount, ingredientGroup: food.ingredientGroup,
-      macros: ['Total Carbohydrates (g)', 'Total Fat (g)', 'Protein (g)'].map((name) => nutrient(food, name)),
-      calories: Number(food.nutrition?.calories) || 0, fibre: food.nutrition?.referenceOnly ? nutrientValue(food, 'Dietary Fiber (g)') : nutrient(food, 'Dietary Fiber (g)'),
-      nutrients: Object.fromEntries(trackedNutrients.map(([, name]) => [name, nutrientValue(food, name)])) });
+    if (amount > 0) {
+      const macroDetails = readMacroDetails(food);
+      const estimated = deriveMacroDetails(food, macroDetails);
+      // The default serving uses the published portion. The portion picker can also log a custom unit.
+      const portion = food.diningCommonsMeal && !key.endsWith(':each') ? food.serving : food.nutrition?.portion;
+      const { nutrients, micronutrientEstimates } = micronutrientsFor(food, portion);
+      log.entries.push({ key, name: food.name, image: food.image, meal: food.meal, category: food.category,
+        kind: logKind, serving: food.serving, quantity: amount, ingredientGroup: food.ingredientGroup,
+        macros: macroTotalKeys.map((name) => nutrient(food, name)),
+        calories: Number(food.nutrition?.calories) || 0, fibre: nutrientValue(food, 'Dietary Fiber (g)'),
+        nutrients: { ...nutrients, ...macroDetails, ...estimated }, micronutrientEstimates,
+        estimatedMacroDetails: Object.keys(estimated),
+      });
+    }
     persist();
     render();
   });
+  function openQuantityEditor(entry, trigger, onSave) {
+    editing = entry;
+    editTrigger = trigger;
+    onQuantitySave = onSave;
+    removeEditButton.hidden = Boolean(onSave);
+    quantity.max = onSave ? '9007199254740991' : trackQuantityMax;
+    quantity.step = onSave ? 'any' : trackQuantityStep;
+    document.querySelector('#track-edit-title').textContent = entry.name;
+    quantity.value = entry.quantity;
+    editDialog.showModal();
+  }
+
   document.querySelector('.track-edit-close').addEventListener('click', () => editDialog.close());
   editDialog.addEventListener('close', () => {
+    onQuantitySave = undefined;
     if (editTrigger?.isConnected) editTrigger.focus({ preventScroll: true });
     else content.querySelector('.track-add:not([hidden]), .track-empty-card').focus({ preventScroll: true });
   });
@@ -903,7 +1335,13 @@
     render();
     editDialog.close();
   }
-  editDialog.querySelector('form').addEventListener('submit', (event) => { event.preventDefault(); saveEdit(); });
-  document.querySelector('.track-remove').addEventListener('click', () => saveEdit(true));
+  editDialog.querySelector('form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (onQuantitySave) {
+      onQuantitySave(quantity.valueAsNumber);
+      editDialog.close();
+    } else saveEdit();
+  });
+  removeEditButton.addEventListener('click', () => saveEdit(true));
   render();
 })();

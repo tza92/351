@@ -39,7 +39,7 @@ async def main():
                     await expect(main_picker).to_be_enabled()
                 elif source == 'Starbucks':
                     await option.click()
-                    await expect(page.locator('.menu-foods .menu-food:not(.menu-food--addin)')).to_have_count(651)
+                    await expect(page.locator('.menu-foods .menu-food:not(.menu-food--addin)')).to_have_count(283)
                     await expect(page.locator('.add-meal-location-empty')).not_to_be_visible()
                 elif source == 'Tim Hortons':
                     await option.click()
@@ -141,7 +141,9 @@ async def main():
             mentos = next(item for item in saved if item['name'] == 'Mentos Rainbow')
             assert mentos['fibre'] is None and mentos['nutrients']['Dietary Fiber (g)'] is None, mentos
             await page.evaluate("location.hash = 'track'")
-            await expect(page.locator('#track-nutrient-details')).to_contain_text('—g')
+            fibre = page.locator('.track-macro-detail-parts > div').filter(
+                has=page.locator('dt', has_text='Fibre')).locator('dd')
+            await expect(fibre).to_have_text('3.6 g (partial)')
             assert 'NaN' not in await page.locator('.track-content').inner_text()
             await page.evaluate("location.hash = 'menu'")
             await page.locator('#menu-search').fill('')

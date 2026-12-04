@@ -102,44 +102,58 @@ sidebar.addEventListener('click', (event) => {
 
 syncSidebarFrame(false);
 
+const intakeTabs = [...document.querySelectorAll('.suggestion-tabs [role="tab"]')];
+
+function selectIntakeTab(activeTab) {
+  for (const tab of intakeTabs) {
+    const selected = tab === activeTab;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
+  }
+}
+
+intakeTabs.forEach((tab, index) => {
+  tab.addEventListener('click', () => selectIntakeTab(tab));
+  tab.addEventListener('keydown', (event) => {
+    const nextIndex = {
+      ArrowLeft: (index + intakeTabs.length - 1) % intakeTabs.length,
+      ArrowRight: (index + 1) % intakeTabs.length,
+      Home: 0,
+      End: intakeTabs.length - 1,
+    }[event.key];
+    if (nextIndex === undefined) return;
+    event.preventDefault();
+    selectIntakeTab(intakeTabs[nextIndex]);
+    intakeTabs[nextIndex].focus();
+  });
+});
+
 const moreButton = document.querySelector('.more-button');
-const intakeSuggestions = document.querySelector('#intake-suggestions');
-let suggestionsAnimation = null;
+const intakeCard = moreButton.closest('.suggestion');
+const intakeTabBar = document.querySelector('#intake-tabs');
+const intakeSuggestedPanel = document.querySelector('#intake-suggested-panel');
+const intakeMorePanel = document.querySelector('#intake-more-panel');
 
-moreButton.addEventListener('click', () => {
+moreButton.addEventListener('click', (event) => {
   const expanded = moreButton.getAttribute('aria-expanded') !== 'true';
-  const scrollTop = dashboard.scrollTop;
-  const startHeight = intakeSuggestions.getBoundingClientRect().height;
-  const startOpacity = intakeSuggestions.hidden ? 0 : getComputedStyle(intakeSuggestions).opacity;
-  suggestionsAnimation?.cancel();
-  suggestionsAnimation = null;
 
+  if (!expanded && intakeCard.contains(document.activeElement)) moreButton.focus({ preventScroll: true });
+  intakeCard.classList.toggle('is-expanded', expanded);
   moreButton.setAttribute('aria-expanded', String(expanded));
   moreButton.querySelector('.more-label').textContent = expanded ? 'Less' : 'More';
-  intakeSuggestions.inert = !expanded;
-  intakeSuggestions.hidden = false;
+  intakeTabBar.inert = !expanded;
+  intakeMorePanel.inert = !expanded;
 
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    intakeSuggestions.hidden = !expanded;
-    dashboard.scrollTop = scrollTop;
-    return;
+  if (expanded) {
+    intakeSuggestedPanel.setAttribute('role', 'tabpanel');
+    intakeSuggestedPanel.setAttribute('aria-labelledby', intakeTabs[0].id);
+    if (event.detail === 0) intakeTabs[0].focus({ preventScroll: true });
+  } else {
+    intakeSuggestedPanel.removeAttribute('role');
+    intakeSuggestedPanel.removeAttribute('aria-labelledby');
+    selectIntakeTab(intakeTabs[0]);
   }
-
-  const animation = intakeSuggestions.animate([
-    { height: `${startHeight}px`, opacity: startOpacity },
-    { height: expanded ? `${intakeSuggestions.scrollHeight}px` : '0px', opacity: expanded ? 1 : 0 },
-  ], {
-    duration: 240,
-    easing: 'cubic-bezier(0.2, 0, 0, 1)',
-    fill: 'both',
-  });
-  suggestionsAnimation = animation;
-  dashboard.scrollTop = scrollTop;
-  animation.onfinish = () => {
-    intakeSuggestions.hidden = !expanded;
-    animation.cancel();
-    suggestionsAnimation = null;
-  };
 });
 
 // Mouse swipes emulate dragging a touchscreen; native touch scrolling stays native.
